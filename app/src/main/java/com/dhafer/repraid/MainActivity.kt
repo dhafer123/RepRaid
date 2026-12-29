@@ -7,7 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.dhafer.repraid.camera.CameraPermissionGate
-import com.dhafer.repraid.ui.TitleScreen
+import com.dhafer.repraid.camera.CameraScreen
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
 class MainActivity : ComponentActivity() {
@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             RepRaidTheme {
                 CameraPermissionGate {
-                    TitleScreen() // Task 1.3 puts the live camera here.
+                    CameraScreen()
                 }
             }
         }

@@ -12,4 +12,7 @@
     <string name="refused_body">The camera is how Rep Raid sees your reps. Without it, you can\'t hit the boss.</string>
     <string name="refused_open_settings">Open settings</string>
     <string name="blocked_steps">In the settings, tap Permissions, then Camera, then \"Allow only while using the app\".</string>
+
+    <string name="camera_problem_title">No picture</string>
+    <string name="camera_problem_body">The camera didn\'t start. Close other apps that use it, then come back.</string>
 </resources>
