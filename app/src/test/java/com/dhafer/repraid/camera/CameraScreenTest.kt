@@ -6,16 +6,20 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
 import com.dhafer.repraid.pose.FakeBodyTracker
+import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.ui.theme.RepRaidTheme
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
 /** Runs the real screen on the computer, in Robolectric's simulated Android. */
@@ -26,14 +30,17 @@ class CameraScreenTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val camera = FakeFrontCamera()
     private val tracker = FakeBodyTracker()
     private val problemText by lazy { compose.activity.getString(R.string.camera_problem_body) }
 
-    private fun showScreen() = compose.setContent {
+    private fun showScreen(recorder: WorkoutRecorder? = null) = compose.setContent {
         RepRaidTheme {
-            CameraScreen(viewModel = viewModel { CameraViewModel(camera) { tracker } })
-         }
+            CameraScreen(viewModel = viewModel { CameraViewModel(camera, recorder = recorder) { tracker } })
+        }
     }
 
     @Test
@@ -83,5 +90,38 @@ class CameraScreenTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.DESTROYED)
 
         assertEquals(0, camera.running)
+    }
+
+    @Test
+    fun `a set can be recorded with two taps`() {
+        showScreen(WorkoutRecorder(folder.root, now = { LocalDateTime.of(2026, 12, 29, 20, 5, 3) }))
+        compose.waitForIdle()
+        compose.onNodeWithText("Record").assertDoesNotExist() // The body tracking isn't running yet.
+
+        tracker.somebodyInView = true
+        camera.takePicture(timeMs = 0)
+        compose.waitUntilExactlyOneExists(hasText("Record"))
+        compose.onNodeWithText("Record").performClick()
+        compose.waitUntilExactlyOneExists(hasText("Recording 0:00"))
+
+        camera.takePicture(timeMs = 1_000)
+        compose.waitUntilExactlyOneExists(hasText("Body found, 1 per second"))
+        camera.takePicture(timeMs = 66_000)
+        compose.waitUntilExactlyOneExists(hasText("Recording 1:05"))
+
+        compose.onNodeWithText("Stop").performClick()
+        compose.waitUntilExactlyOneExists(
+            hasText("Saved workout-2026-12-29-200503.csv\n1:05, 0 per second, legs seen in 100%"),
+        )
+        compose.onNodeWithText("Record").assertIsDisplayed()
+    }
+
+    @Test
+    fun `without a recorder there is nothing to tap`() {
+        showScreen()
+        camera.takePicture(timeMs = 0)
+        compose.waitUntilExactlyOneExists(hasText("Nobody in view, 0 per second"))
+
+        compose.onNodeWithText("Record").assertDoesNotExist()
     }
 }

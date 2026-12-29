@@ -35,6 +35,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // BuildConfig.DEBUG turns the workout recorder on.
     }
     androidResources {
         noCompress += "task" // The pose model is read straight from the APK.

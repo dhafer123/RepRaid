@@ -1,5 +1,6 @@
 package com.dhafer.repraid.camera
 
+import android.content.Context
 import androidx.camera.compose.CameraXViewfinder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,13 +26,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dhafer.repraid.BuildConfig
 import com.dhafer.repraid.R
 import com.dhafer.repraid.pose.MediaPipeBodyTracker
 import com.dhafer.repraid.pose.Skeleton
+import com.dhafer.repraid.record.RecorderPanel
+import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
+import java.io.File
 
 /** The front camera on the whole screen, like a mirror. */
 @Composable
@@ -73,6 +78,17 @@ fun CameraScreen(
                     .safeDrawingPadding()
                     .padding(top = 12.dp),
             )
+            viewModel.recorder?.let { recorder ->
+                RecorderPanel(
+                    recorder = recorder,
+                    canStart = tracking is Tracking.Running,
+                    onStart = viewModel::startRecording,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .safeDrawingPadding()
+                        .padding(bottom = 24.dp),
+                )
+            }
         }
     }
 }
@@ -103,9 +119,16 @@ private fun TrackingLabel(tracking: Tracking, modifier: Modifier = Modifier) {
 private fun cameraViewModel(): CameraViewModel {
     val appContext = LocalContext.current.applicationContext
     return viewModel {
-        CameraViewModel(CameraXFrontCamera(appContext)) { MediaPipeBodyTracker(appContext) }
+        CameraViewModel(
+            frontCamera = CameraXFrontCamera(appContext),
+            // Only in debug builds. Players are promised that nothing is saved.
+            recorder = if (BuildConfig.DEBUG) WorkoutRecorder(workoutFolder(appContext)) else null,
+        ) { MediaPipeBodyTracker(appContext) }
     }
 }
+
+/** Android copies an app's files to the user's Google account, except the ones in this folder. */
+private fun workoutFolder(context: Context) = File(context.noBackupFilesDir, "workouts")
 
 @Composable
 private fun CameraProblem(modifier: Modifier = Modifier) {

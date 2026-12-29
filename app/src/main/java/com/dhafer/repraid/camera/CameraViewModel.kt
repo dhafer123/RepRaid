@@ -5,9 +5,11 @@ import androidx.camera.core.InitializationException
 import androidx.camera.core.SurfaceRequest
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FrameRate
+import com.dhafer.repraid.record.WorkoutRecorder
 import com.google.mediapipe.framework.MediaPipeException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -31,10 +33,14 @@ sealed interface Tracking {
     data object Failed : Tracking
 }
 
-/** Runs the front camera, hands its picture to the screen and finds the player's body in it. */
+/**
+ * Runs the front camera, hands its picture to the screen and finds the player's body in it.
+ * [recorder] saves what was found. Without one, nothing can be recorded.
+ */
 class CameraViewModel(
     private val frontCamera: FrontCamera,
     private val trackingDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    val recorder: WorkoutRecorder? = null,
     private val createTracker: () -> BodyTracker,
 ) : ViewModel() {
 
@@ -50,6 +56,11 @@ class CameraViewModel(
 
     private val _tracking = MutableStateFlow<Tracking>(Tracking.Starting)
     val tracking: StateFlow<Tracking> = _tracking.asStateFlow()
+
+    /** The recording goes on when the screen is turned, and ends together with this view model. */
+    fun startRecording() {
+        recorder?.start(viewModelScope)
+    }
 
     /** Keeps the camera and the body tracking running until this coroutine is cancelled. */
     suspend fun runCamera(owner: LifecycleOwner) {
@@ -81,6 +92,7 @@ class CameraViewModel(
                 val frameRate = FrameRate()
                 for (frame in frames) {
                     val body = tracker.track(frame)
+                    recorder?.add(frame.timeMs, body)
                     _tracking.value = Tracking.Running(body, frameRate.add(frame.timeMs))
                 }
             }

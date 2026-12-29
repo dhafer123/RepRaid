@@ -17,20 +17,6 @@ import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import kotlin.math.max
 
-/** The joints that are drawn, by their number in [Body.points]. Left and right are the player's own. */
-private const val LEFT_SHOULDER = 11
-private const val RIGHT_SHOULDER = 12
-private const val LEFT_ELBOW = 13
-private const val RIGHT_ELBOW = 14
-private const val LEFT_WRIST = 15
-private const val RIGHT_WRIST = 16
-private const val LEFT_HIP = 23
-private const val RIGHT_HIP = 24
-private const val LEFT_KNEE = 25
-private const val RIGHT_KNEE = 26
-private const val LEFT_ANKLE = 27
-private const val RIGHT_ANKLE = 28
-
 /** Which joints are connected by a line. */
 private val Bones = listOf(
     LEFT_SHOULDER to RIGHT_SHOULDER,
@@ -48,9 +34,6 @@ private val Bones = listOf(
 )
 
 private val Joints = Bones.flatMap { (from, to) -> listOf(from, to) }.distinct()
-
-/** Below this the model is mostly guessing, so the joint isn't drawn. */
-private const val MIN_VISIBILITY = 0.5f
 
 /** The player's skeleton. Put it exactly on top of the camera picture. */
 @Composable
