@@ -25,6 +25,8 @@ android {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            // The processors of real phones. Debug builds keep the emulator's too.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
     }
     compileOptions {
@@ -36,6 +38,10 @@ android {
     }
     androidResources {
         noCompress += "task" // The pose model is read straight from the APK.
+    }
+    packaging {
+        // Compresses MediaPipe's native code. The APK is shared as a file, not through a store.
+        jniLibs.useLegacyPackaging = true
     }
     testOptions {
         unitTests {
@@ -59,7 +65,14 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.mediapipe.tasks.vision)
+    implementation(libs.mediapipe.tasks.vision) {
+        // Sends usage reports to Google. Empty copies in com/google/android/datatransport replace it.
+        exclude(group = "com.google.android.datatransport", module = "transport-runtime")
+        exclude(group = "com.google.android.datatransport", module = "transport-backend-cct")
+        // Downloads models and runs them on the graphics chip. Ours is in the app and uses the processor.
+        exclude(group = "com.google.ai.edge.litert", module = "litert-api")
+        exclude(group = "com.google.ai.edge.litert", module = "litert-gpu")
+    }
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.junit)
