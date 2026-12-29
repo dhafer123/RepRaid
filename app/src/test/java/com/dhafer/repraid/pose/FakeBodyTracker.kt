@@ -2,6 +2,8 @@ package com.dhafer.repraid.pose
 
 import com.dhafer.repraid.camera.CameraFrame
 import com.google.mediapipe.framework.MediaPipeException
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** A body with all 33 points in the same place in the picture. */
 fun bodyAt(timeMs: Long = 0, pictureX: Float = 0.5f, pictureY: Float = 0.5f, visibility: Float = 1f) =
@@ -10,6 +12,30 @@ fun bodyAt(timeMs: Long = 0, pictureX: Float = 0.5f, pictureY: Float = 0.5f, vis
         points = List(33) { BodyPoint(pictureX, pictureY, 0f, 0f, 0f, visibility) },
         pictureRatio = 0.75f,
     )
+
+/** A body whose knees are bent to these angles, in degrees. Only the legs have a place in the room. */
+fun bodyWithKnees(
+    left: Float,
+    right: Float,
+    leftVisibility: Float = 1f,
+    rightVisibility: Float = 1f,
+): Body {
+    val points = bodyAt().points.toMutableList()
+    fun bend(hip: Int, knee: Int, ankle: Int, degrees: Float, visibility: Float) {
+        val radians = Math.toRadians(degrees.toDouble())
+        // The knee stays at 0, 0, 0 with the ankle right below it. The hip turns around the knee.
+        points[hip] = points[hip].copy(
+            y = 0.4f * cos(radians).toFloat(),
+            z = 0.4f * sin(radians).toFloat(),
+            visibility = visibility,
+        )
+        points[knee] = points[knee].copy(visibility = visibility)
+        points[ankle] = points[ankle].copy(y = 0.4f, visibility = visibility)
+    }
+    bend(LEFT_HIP, LEFT_KNEE, LEFT_ANKLE, left, leftVisibility)
+    bend(RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE, right, rightVisibility)
+    return bodyAt().copy(points = points)
+}
 
 /** A tracker the tests control. It never looks at the picture. */
 class FakeBodyTracker : BodyTracker {

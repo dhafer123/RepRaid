@@ -28,7 +28,7 @@ data class Body(val timeMs: Long, val points: List<BodyPoint>, val pictureRatio:
     val legSeen: Boolean
         get() = seen(LEFT_HIP, LEFT_KNEE, LEFT_ANKLE) || seen(RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE)
 
-    private fun seen(vararg joints: Int) = joints.all { points[it].visibility >= MIN_VISIBILITY }
+    internal fun seen(vararg joints: Int) = joints.all { points[it].visibility >= MIN_VISIBILITY }
 }
 
 /** One spot on the body, known in two ways: in the picture, and in the room. */
