@@ -32,13 +32,13 @@ class SpriteAnimation(
 val MaleIdle = SpriteAnimation(
     frames = listOf(R.drawable.hero_male_idle_1, R.drawable.hero_male_idle_2, R.drawable.hero_male_idle_3),
     order = listOf(0, 1, 2, 1), // There and back, so the last step leads into the first.
-    stepMillis = 220,
+    stepMillis = 600,
 )
 
 val FemaleIdle = SpriteAnimation(
     frames = listOf(R.drawable.hero_female_idle_1, R.drawable.hero_female_idle_2, R.drawable.hero_female_idle_3),
     order = listOf(0, 1, 2, 1),
-    stepMillis = 220,
+    stepMillis = 600,
 )
 
 /** Plays [animation], as large as fits, standing on the bottom edge. */

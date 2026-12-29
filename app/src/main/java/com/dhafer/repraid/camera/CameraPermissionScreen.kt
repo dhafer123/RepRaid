@@ -159,7 +159,7 @@ private fun Heroes(modifier: Modifier = Modifier) {
         Sprite(MaleIdle, Modifier.weight(55f).fillMaxHeight())
         Spacer(Modifier.weight(8f))
         // A small delay, so they don't move like one person.
-        Sprite(FemaleIdle, Modifier.weight(71f).fillMaxHeight(), startDelayMillis = 330)
+        Sprite(FemaleIdle, Modifier.weight(71f).fillMaxHeight(), startDelayMillis = 900)
     }
 }
 
