@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Temporary icon: hero blue against boss red. The real one comes with the release. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M0,58 L108,18 L108,42 L0,82 Z" />
+    <path
+        android:fillColor="#FF07070F"
+        android:pathData="M0,82 L108,42 L108,108 L0,108 Z" />
+    <path
+        android:fillColor="#FFFF3B4E"
+        android:pathData="M0,88 L108,48 L108,108 L0,108 Z" />
+</vector>

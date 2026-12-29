@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only for the window and the icon. Compose screens use ui/theme/Color.kt. -->
+    <color name="ink">#FF07070F</color>
+    <color name="hero_blue">#FF0F86E0</color>
+</resources>
