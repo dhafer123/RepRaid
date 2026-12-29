@@ -1,7 +1,6 @@
 package com.dhafer.repraid.camera
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,20 +24,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.dhafer.repraid.R
+import com.dhafer.repraid.ui.FemaleIdle
+import com.dhafer.repraid.ui.MaleIdle
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
+import com.dhafer.repraid.ui.Sprite
 import com.dhafer.repraid.ui.slash
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.LocalHeroColors
@@ -157,25 +155,12 @@ private fun Heroes(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
-        val male = ImageBitmap.imageResource(R.drawable.hero_male_stand)
-        val female = ImageBitmap.imageResource(R.drawable.hero_female_stand)
-        Hero(male, Modifier.weight(male.width.toFloat()))
+        // The weights are the widths of the pictures, so both heroes get equally big pixels.
+        Sprite(MaleIdle, Modifier.weight(55f).fillMaxHeight())
         Spacer(Modifier.weight(8f))
-        Hero(female, Modifier.weight(female.width.toFloat()))
+        // A small delay, so they don't move like one person.
+        Sprite(FemaleIdle, Modifier.weight(71f).fillMaxHeight(), startDelayMillis = 330)
     }
-}
-
-/** The picture has one image pixel per art pixel. Without a filter, it stays sharp when enlarged. */
-@Composable
-private fun Hero(sprite: ImageBitmap, modifier: Modifier = Modifier) {
-    Image(
-        bitmap = sprite,
-        contentDescription = null, // Decoration
-        contentScale = ContentScale.Fit,
-        alignment = Alignment.BottomCenter,
-        filterQuality = FilterQuality.None,
-        modifier = modifier.fillMaxHeight(),
-    )
 }
 
 @Composable
