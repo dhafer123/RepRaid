@@ -40,7 +40,8 @@ class MediaPipeBodyTracker(context: Context) : BodyTracker {
     override fun close() = landmarker.close()
 
     private companion object {
-        const val MODEL = "pose_landmarker_lite.task"
+        /** The full model. On a Samsung A16 it needs 45 ms per picture, against 38 ms for the lite one. */
+        const val MODEL = "pose_landmarker_full.task"
     }
 }
 
