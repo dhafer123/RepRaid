@@ -5,12 +5,38 @@ import androidx.camera.core.InitializationException
 import androidx.camera.core.SurfaceRequest
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
+import com.dhafer.repraid.pose.Body
+import com.dhafer.repraid.pose.BodyTracker
+import com.dhafer.repraid.pose.FrameRate
+import com.google.mediapipe.framework.MediaPipeException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-/** Runs the front camera and hands its picture to the screen. */
-class CameraViewModel(private val frontCamera: FrontCamera) : ViewModel() {
+/** What the app knows about the player's body right now. */
+sealed interface Tracking {
+    /** The pose model is loading, or the camera hasn't sent a picture yet. */
+    data object Starting : Tracking
+
+    /** Pictures are coming in. [body] is null while nobody is in view. */
+    data class Running(val body: Body?, val framesPerSecond: Int) : Tracking
+
+    /** The pose model stopped working. */
+    data object Failed : Tracking
+}
+
+/** Runs the front camera, hands its picture to the screen and finds the player's body in it. */
+class CameraViewModel(
+    private val frontCamera: FrontCamera,
+    private val trackingDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val createTracker: () -> BodyTracker,
+) : ViewModel() {
 
     private val _surfaceRequest = MutableStateFlow<SurfaceRequest?>(null)
 
@@ -22,11 +48,22 @@ class CameraViewModel(private val frontCamera: FrontCamera) : ViewModel() {
     /** True while the camera can't run, for example because another app is using it. */
     val hasProblem: StateFlow<Boolean> = _hasProblem.asStateFlow()
 
-    /** Keeps the camera running until this coroutine is cancelled. */
+    private val _tracking = MutableStateFlow<Tracking>(Tracking.Starting)
+    val tracking: StateFlow<Tracking> = _tracking.asStateFlow()
+
+    /** Keeps the camera and the body tracking running until this coroutine is cancelled. */
     suspend fun runCamera(owner: LifecycleOwner) {
         try {
-            frontCamera.run(owner, onSurfaceRequest = { _surfaceRequest.value = it })
-                .collect { state -> _hasProblem.value = state.error != null }
+            coroutineScope {
+                // Holds only the newest picture. When the model is busy, older ones are dropped.
+                val frames = Channel<CameraFrame>(Channel.CONFLATED)
+                launch(trackingDispatcher) { trackBody(frames) }
+                frontCamera.run(
+                    owner = owner,
+                    onSurfaceRequest = { _surfaceRequest.value = it },
+                    onFrame = { frames.trySend(it) },
+                ).collect { state -> _hasProblem.value = state.error != null }
+            }
         } catch (e: InitializationException) {
             fail(e)
         } catch (e: IllegalArgumentException) { // This phone has no front camera.
@@ -36,8 +73,29 @@ class CameraViewModel(private val frontCamera: FrontCamera) : ViewModel() {
         }
     }
 
+    /** Loads the model, uses it and closes it, all away from the main thread. */
+    private suspend fun trackBody(frames: ReceiveChannel<CameraFrame>) {
+        _tracking.value = Tracking.Starting
+        try {
+            createTracker().use { tracker ->
+                val frameRate = FrameRate()
+                for (frame in frames) {
+                    val body = tracker.track(frame)
+                    _tracking.value = Tracking.Running(body, frameRate.add(frame.timeMs))
+                }
+            }
+        } catch (e: MediaPipeException) {
+            Log.e(TAG, "The body tracking stopped", e)
+            _tracking.value = Tracking.Failed
+        }
+    }
+
     private fun fail(cause: Exception) {
-        Log.e("CameraViewModel", "The camera didn't start", cause)
+        Log.e(TAG, "The camera didn't start", cause)
         _hasProblem.value = true
+    }
+
+    private companion object {
+        const val TAG = "CameraViewModel"
     }
 }

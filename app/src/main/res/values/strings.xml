@@ -15,4 +15,9 @@
 
     <string name="camera_problem_title">No picture</string>
     <string name="camera_problem_body">The camera didn\'t start. Close other apps that use it, then come back.</string>
+
+    <string name="tracking_starting">Loading body tracking</string>
+    <string name="tracking_body">Body found, %1$d per second</string>
+    <string name="tracking_nobody">Nobody in view, %1$d per second</string>
+    <string name="tracking_failed">Body tracking stopped working</string>
 </resources>

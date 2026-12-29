@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dhafer.repraid.R
+import com.dhafer.repraid.pose.MediaPipeBodyTracker
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
@@ -38,6 +40,7 @@ fun CameraScreen(
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
+    val tracking by viewModel.tracking.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
 
     // Starts with this screen, and is cancelled when the screen goes away.
@@ -58,15 +61,48 @@ fun CameraScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (hasProblem) CameraProblem()
+        if (hasProblem) {
+            CameraProblem()
+        } else {
+            TrackingLabel(
+                tracking = tracking,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .safeDrawingPadding()
+                    .padding(top = 12.dp),
+            )
+        }
     }
 }
 
-/** Builds the view model with the real camera. Tests pass their own. */
+/** Shows whether the body is found, and how many times per second. For testing, not for the final app. */
+@Composable
+private fun TrackingLabel(tracking: Tracking, modifier: Modifier = Modifier) {
+    val text = when (tracking) {
+        Tracking.Starting -> stringResource(R.string.tracking_starting)
+        Tracking.Failed -> stringResource(R.string.tracking_failed)
+        is Tracking.Running -> stringResource(
+            if (tracking.body == null) R.string.tracking_nobody else R.string.tracking_body,
+            tracking.framesPerSecond,
+        )
+    }
+    Text(
+        text = text,
+        color = Paper,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = modifier
+            .background(Ink)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    )
+}
+
+/** Builds the view model with the real camera and pose model. Tests pass their own. */
 @Composable
 private fun cameraViewModel(): CameraViewModel {
     val appContext = LocalContext.current.applicationContext
-    return viewModel { CameraViewModel(CameraXFrontCamera(appContext)) }
+    return viewModel {
+        CameraViewModel(CameraXFrontCamera(appContext)) { MediaPipeBodyTracker(appContext) }
+    }
 }
 
 @Composable

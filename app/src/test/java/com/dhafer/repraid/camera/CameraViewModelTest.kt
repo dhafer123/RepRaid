@@ -3,6 +3,7 @@ package com.dhafer.repraid.camera
 import androidx.camera.core.InitializationException
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import com.dhafer.repraid.pose.FakeBodyTracker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -22,7 +23,7 @@ class CameraViewModelTest {
 
     @Test
     fun `an open camera is not a problem`() = runTest(UnconfinedTestDispatcher()) {
-        val viewModel = CameraViewModel(FakeFrontCamera())
+        val viewModel = CameraViewModel(FakeFrontCamera()) { FakeBodyTracker() }
         backgroundScope.launch { viewModel.runCamera(owner) }
 
         assertFalse(viewModel.hasProblem.value)
@@ -32,7 +33,7 @@ class CameraViewModelTest {
     fun `the problem goes away when the other app lets go of the camera`() =
         runTest(UnconfinedTestDispatcher()) {
             val camera = FakeFrontCamera()
-            val viewModel = CameraViewModel(camera)
+            val viewModel = CameraViewModel(camera) { FakeBodyTracker() }
             backgroundScope.launch { viewModel.runCamera(owner) }
 
             camera.takenByAnotherApp()
@@ -44,7 +45,9 @@ class CameraViewModelTest {
 
     @Test
     fun `a phone without a front camera is a problem, not a crash`() = runTest {
-        val viewModel = CameraViewModel(FakeFrontCamera(failure = IllegalArgumentException()))
+        val viewModel = CameraViewModel(FakeFrontCamera(failure = IllegalArgumentException())) {
+            FakeBodyTracker()
+        }
         viewModel.runCamera(owner)
 
         assertTrue(viewModel.hasProblem.value)
@@ -52,7 +55,9 @@ class CameraViewModelTest {
 
     @Test
     fun `a camera that can't be set up is a problem, not a crash`() = runTest {
-        val viewModel = CameraViewModel(FakeFrontCamera(failure = InitializationException("broken")))
+        val viewModel = CameraViewModel(FakeFrontCamera(failure = InitializationException("broken"))) {
+            FakeBodyTracker()
+        }
         viewModel.runCamera(owner)
 
         assertTrue(viewModel.hasProblem.value)
@@ -61,7 +66,7 @@ class CameraViewModelTest {
     @Test
     fun `the camera stops when the screen goes away`() = runTest(UnconfinedTestDispatcher()) {
         val camera = FakeFrontCamera()
-        val screen = launch { CameraViewModel(camera).runCamera(owner) }
+        val screen = launch { CameraViewModel(camera) { FakeBodyTracker() }.runCamera(owner) }
         assertEquals(1, camera.running)
 
         screen.cancelAndJoin()
