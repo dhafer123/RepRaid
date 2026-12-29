@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dhafer.repraid.R
 import com.dhafer.repraid.pose.MediaPipeBodyTracker
+import com.dhafer.repraid.pose.Skeleton
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
@@ -64,6 +65,7 @@ fun CameraScreen(
         if (hasProblem) {
             CameraProblem()
         } else {
+            (tracking as? Tracking.Running)?.body?.let { body -> Skeleton(body) }
             TrackingLabel(
                 tracking = tracking,
                 modifier = Modifier

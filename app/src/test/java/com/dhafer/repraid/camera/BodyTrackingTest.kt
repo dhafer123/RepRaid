@@ -3,8 +3,8 @@ package com.dhafer.repraid.camera
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.FakeBodyTracker
+import com.dhafer.repraid.pose.bodyAt
 import com.google.mediapipe.framework.MediaPipeException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -42,7 +42,7 @@ class BodyTrackingTest {
         tracker.somebodyInView = true
         camera.takePicture(timeMs = 50)
         assertEquals(
-            Tracking.Running(Body(50, emptyList()), framesPerSecond = 20),
+            Tracking.Running(bodyAt(timeMs = 50), framesPerSecond = 20),
             viewModel.tracking.value,
         )
     }

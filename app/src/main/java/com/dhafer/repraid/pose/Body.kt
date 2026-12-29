@@ -3,8 +3,9 @@ package com.dhafer.repraid.pose
 /**
  * Where the player's body is in one camera picture.
  * [points] always has 33 points, in MediaPipe's order: 0 is the nose, 23 and 24 are the hips.
+ * [pictureRatio] is the width of that picture divided by its height.
  */
-data class Body(val timeMs: Long, val points: List<BodyPoint>)
+data class Body(val timeMs: Long, val points: List<BodyPoint>, val pictureRatio: Float)
 
 /** One spot on the body, known in two ways: in the picture, and in the room. */
 data class BodyPoint(

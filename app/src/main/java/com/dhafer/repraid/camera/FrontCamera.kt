@@ -7,6 +7,8 @@ import androidx.camera.core.CameraState
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.lifecycle.LifecycleOwner
@@ -21,7 +23,10 @@ import kotlinx.coroutines.flow.flow
  * One picture from the camera, upright and not mirrored.
  * [timeMs] only goes up, and has nothing to do with the time of day.
  */
-class CameraFrame(val picture: Bitmap, val timeMs: Long)
+class CameraFrame(val picture: Bitmap, val timeMs: Long) {
+    /** The width divided by the height. */
+    val ratio: Float get() = picture.width.toFloat() / picture.height
+}
 
 /** The front camera. An interface, so tests can use a fake one. */
 interface FrontCamera {
@@ -46,7 +51,12 @@ class CameraXFrontCamera(private val context: Context) : FrontCamera {
         onFrame: (CameraFrame) -> Unit,
     ): Flow<CameraState> = flow {
         val provider = ProcessCameraProvider.awaitInstance(context)
-        val preview = Preview.Builder().build()
+        // The same shape as the small copy below. Otherwise they show a different part of the room,
+        // and the skeleton doesn't fit the player.
+        val sameShape = ResolutionSelector.Builder()
+            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+            .build()
+        val preview = Preview.Builder().setResolutionSelector(sameShape).build()
         preview.setSurfaceProvider { request -> onSurfaceRequest(request) }
         // A second, smaller copy of the picture (640 x 480), for finding the body.
         val analysis = ImageAnalysis.Builder()

@@ -34,7 +34,7 @@ class MediaPipeBodyTracker(context: Context) : BodyTracker {
         // One list of points per person. The app only looks for one.
         val inPicture = result.landmarks().firstOrNull() ?: return null
         val inRoom = result.worldLandmarks().firstOrNull() ?: return null
-        return bodyOf(frame.timeMs, inPicture, inRoom)
+        return bodyOf(frame.timeMs, frame.ratio, inPicture, inRoom)
     }
 
     override fun close() = landmarker.close()
@@ -45,7 +45,12 @@ class MediaPipeBodyTracker(context: Context) : BodyTracker {
 }
 
 /** Joins MediaPipe's two lists, which describe the same points in the same order. */
-internal fun bodyOf(timeMs: Long, inPicture: List<NormalizedLandmark>, inRoom: List<Landmark>) =
+internal fun bodyOf(
+    timeMs: Long,
+    pictureRatio: Float,
+    inPicture: List<NormalizedLandmark>,
+    inRoom: List<Landmark>,
+) =
     Body(
         timeMs = timeMs,
         points = inPicture.zip(inRoom) { picture, room ->
@@ -58,4 +63,5 @@ internal fun bodyOf(timeMs: Long, inPicture: List<NormalizedLandmark>, inRoom: L
                 visibility = picture.visibility().orElse(0f),
             )
         },
+        pictureRatio = pictureRatio,
     )
