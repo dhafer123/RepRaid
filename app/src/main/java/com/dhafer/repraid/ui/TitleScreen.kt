@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,22 +45,6 @@ private fun PosterBackground(modifier: Modifier = Modifier) {
         slash(Ink, leftTop = 0.72f, leftBottom = 1.5f)
         slash(BossRed, leftTop = 0.74f, leftBottom = 0.89f)
     }
-}
-
-/**
- * A band across the screen that climbs to the right.
- * [leftTop] and [leftBottom] are where it touches the left edge, as a part of the height.
- */
-private fun DrawScope.slash(color: Color, leftTop: Float, leftBottom: Float) {
-    val climb = size.width * 0.4f
-    val path = Path().apply {
-        moveTo(0f, size.height * leftTop)
-        lineTo(size.width, size.height * leftTop - climb)
-        lineTo(size.width, size.height * leftBottom - climb)
-        lineTo(0f, size.height * leftBottom)
-        close()
-    }
-    drawPath(path, color)
 }
 
 @Preview(widthDp = 411, heightDp = 891)

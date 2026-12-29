@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">Rep Raid</string>
+
+    <string name="permission_title">Your moves are\nthe weapon</string>
+    <string name="permission_body">Rep Raid uses the camera to count your reps and check your form.</string>
+    <string name="permission_promise">Your video stays on this phone.</string>
+    <string name="permission_promise_detail">Nothing is saved or sent. The app works without internet.</string>
+    <string name="permission_allow">Allow camera</string>
+    <string name="permission_not_now">Not now</string>
+
+    <string name="refused_title">No camera,\nno fight</string>
+    <string name="refused_body">The camera is how Rep Raid sees your reps. Without it, you can\'t hit the boss.</string>
+    <string name="refused_open_settings">Open settings</string>
+    <string name="blocked_steps">In the settings, tap Permissions, then Camera, then \"Allow only while using the app\".</string>
 </resources>
