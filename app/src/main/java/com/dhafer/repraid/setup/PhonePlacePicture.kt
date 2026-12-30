@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -25,9 +26,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
+import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.reps.Exercise
-import com.dhafer.repraid.ui.MaleIdle
-import com.dhafer.repraid.ui.MalePushUp
 import com.dhafer.repraid.ui.Sprite
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.LocalHeroColors
@@ -42,11 +42,11 @@ private val FloorHeight = 6.dp
 private val SeatHeight = 46.dp
 
 /**
- * The phone on the left and the hero 2 meters away from it, seen from the side.
+ * The phone on the left and the [hero] 2 meters away from it, doing the [exercise], seen from the side.
  * For squats the phone leans on a chair, and for push-ups against a box on the floor.
  */
 @Composable
-fun PhonePlacePicture(exercise: Exercise, modifier: Modifier = Modifier) {
+fun PhonePlacePicture(hero: Hero, exercise: Exercise, modifier: Modifier = Modifier) {
     val light = LocalHeroColors.current.light
     // Where the phone stands, from the left and above the floor.
     val (phoneLeft, phoneFoot) = when (exercise) {
@@ -64,12 +64,12 @@ fun PhonePlacePicture(exercise: Exercise, modifier: Modifier = Modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val floor = size.height - FloorHeight.toPx()
             val lens = Offset((phoneLeft + 2.dp).toPx(), floor - (phoneFoot + 27.dp).toPx())
-            val hero = size.width - HeroWidth.toPx() / 2
+            val heroX = size.width - HeroWidth.toPx() / 2
 
             val view = Path().apply {
                 moveTo(lens.x, lens.y)
-                lineTo(hero, 0f)
-                lineTo(hero, floor)
+                lineTo(heroX, 0f)
+                lineTo(heroX, floor)
                 close()
             }
             drawPath(view, light, alpha = 0.4f)
@@ -77,7 +77,7 @@ fun PhonePlacePicture(exercise: Exercise, modifier: Modifier = Modifier) {
             drawLine(
                 color = Ink,
                 start = lens,
-                end = Offset(hero, floor - 45.dp.toPx()),
+                end = Offset(heroX, floor - 45.dp.toPx()),
                 strokeWidth = 4.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 7.dp.toPx())),
             )
@@ -95,18 +95,17 @@ fun PhonePlacePicture(exercise: Exercise, modifier: Modifier = Modifier) {
                 .align(AbsoluteAlignment.TopLeft)
                 .absolutePadding(left = 78.dp, top = 24.dp),
         )
-        Sprite(
-            animation = when (exercise) {
-                Exercise.Squats -> MaleIdle
-                Exercise.PushUps -> MalePushUp
-            },
-            modifier = Modifier
-                .align(AbsoluteAlignment.BottomRight)
-                .padding(bottom = FloorHeight / 2)
-                .width(HeroWidth)
-                .fillMaxHeight()
-                .graphicsLayer { scaleX = -1f }, // Turned around, to look at the phone.
-        )
+        key(exercise) { // Another exercise starts with its first frame.
+            Sprite(
+                animation = hero.doing(exercise),
+                modifier = Modifier
+                    .align(AbsoluteAlignment.BottomRight)
+                    .padding(bottom = FloorHeight / 2)
+                    .width(HeroWidth)
+                    .fillMaxHeight()
+                    .graphicsLayer { scaleX = -1f }, // Turned around, to look at the phone.
+            )
+        }
     }
 }
 

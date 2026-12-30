@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
+import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.SlantedShape
@@ -50,6 +51,7 @@ import com.dhafer.repraid.ui.theme.RepRaidTheme
 /** Choose the exercise, and see where the phone has to stand for it. */
 @Composable
 fun SetUpScreen(
+    hero: Hero,
     exercise: Exercise,
     onChoose: (Exercise) -> Unit,
     onOpenCamera: () -> Unit,
@@ -76,7 +78,7 @@ fun SetUpScreen(
                     .semantics { heading() },
             )
             ExerciseCards(exercise, onChoose)
-            PhonePlace(exercise)
+            PhonePlace(hero, exercise)
             Steps(exercise)
         }
         SlantedButton(
@@ -152,7 +154,7 @@ private fun ExerciseCard(
 }
 
 @Composable
-private fun PhonePlace(exercise: Exercise) {
+private fun PhonePlace(hero: Hero, exercise: Exercise) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -165,7 +167,7 @@ private fun PhonePlace(exercise: Exercise) {
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
-        PhonePlacePicture(exercise, Modifier.fillMaxWidth())
+        PhonePlacePicture(hero, exercise, Modifier.fillMaxWidth())
     }
 }
 
@@ -243,13 +245,13 @@ private fun SquatsPreview() = PreviewSetUp(Exercise.Squats)
 
 @Preview(widthDp = 384, heightDp = 757)
 @Composable
-private fun PushUpsPreview() = PreviewSetUp(Exercise.PushUps)
+private fun PushUpsPreview() = PreviewSetUp(Exercise.PushUps, Hero.Female)
 
 @Preview(widthDp = 360, heightDp = 640, fontScale = 1.5f)
 @Composable
 private fun SmallScreenBigTextPreview() = PreviewSetUp(Exercise.PushUps)
 
 @Composable
-private fun PreviewSetUp(exercise: Exercise) {
-    RepRaidTheme { SetUpScreen(exercise, onChoose = {}, onOpenCamera = {}) }
+private fun PreviewSetUp(exercise: Exercise, hero: Hero = Hero.Male) {
+    RepRaidTheme(hero.colors) { SetUpScreen(hero, exercise, onChoose = {}, onOpenCamera = {}) }
 }

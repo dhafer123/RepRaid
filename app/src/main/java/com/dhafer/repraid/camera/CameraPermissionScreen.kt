@@ -32,8 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.dhafer.repraid.R
-import com.dhafer.repraid.ui.FemaleIdle
-import com.dhafer.repraid.ui.MaleIdle
+import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.Sprite
@@ -156,10 +155,10 @@ private fun Heroes(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.Bottom,
     ) {
         // The weights are the widths of the pictures, so both heroes get equally big pixels.
-        Sprite(MaleIdle, Modifier.weight(55f).fillMaxHeight())
+        Sprite(Hero.Male.idle, Modifier.weight(55f).fillMaxHeight())
         Spacer(Modifier.weight(8f))
         // A small delay, so they don't move like one person.
-        Sprite(FemaleIdle, Modifier.weight(71f).fillMaxHeight(), startDelayMillis = 900)
+        Sprite(Hero.Female.idle, Modifier.weight(71f).fillMaxHeight(), startDelayMillis = 900)
     }
 }
 

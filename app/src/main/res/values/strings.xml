@@ -16,6 +16,12 @@
     <string name="camera_problem_title">No picture</string>
     <string name="camera_problem_body">The camera didn\'t start. Close other apps that use it, then come back.</string>
 
+    <string name="choose_hero_title">Choose your hero</string>
+    <string name="hero_male">Male</string>
+    <string name="hero_female">Female</string>
+    <string name="choose_hero_chosen">Chosen</string>
+    <string name="choose_hero_continue">Continue</string>
+
     <string name="set_up_title">Pick your attack</string>
     <string name="exercise_squats">Squats</string>
     <string name="exercise_push_ups">Push-ups</string>

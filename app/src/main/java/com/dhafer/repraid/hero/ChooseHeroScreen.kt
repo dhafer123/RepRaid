@@ -1,0 +1,212 @@
+package com.dhafer.repraid.hero
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.dhafer.repraid.R
+import com.dhafer.repraid.ui.SlantedButton
+import com.dhafer.repraid.ui.SlantedShape
+import com.dhafer.repraid.ui.Sprite
+import com.dhafer.repraid.ui.slash
+import com.dhafer.repraid.ui.theme.HeroColors
+import com.dhafer.repraid.ui.theme.Ink
+import com.dhafer.repraid.ui.theme.Paper
+import com.dhafer.repraid.ui.theme.RepRaidTheme
+
+/** Asked once, on the first launch. From then on, only the chosen hero appears. */
+@Composable
+fun ChooseHeroScreen(onContinue: (Hero) -> Unit, modifier: Modifier = Modifier) {
+    var chosen by rememberSaveable { mutableStateOf(Hero.Male) }
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .drawBehind { twoSides() },
+    ) {
+        Text(
+            text = stringResource(R.string.choose_hero_title),
+            color = Paper,
+            style = MaterialTheme.typography.displaySmall,
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind { header() }
+                .statusBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 52.dp)
+                .semantics { heading() },
+        )
+        // The background has the blue side on the left in every language, so its hero has to stay there too.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .selectableGroup(),
+            ) {
+                for (hero in Hero.entries) {
+                    HeroSide(
+                        hero = hero,
+                        isChosen = hero == chosen,
+                        onClick = { chosen = hero },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        SlantedButton(
+            text = stringResource(R.string.choose_hero_continue),
+            onClick = { onContinue(chosen) },
+            color = Paper,
+            border = BorderStroke(4.dp, Ink),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun HeroSide(hero: Hero, isChosen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom,
+        modifier = modifier
+            .fillMaxHeight()
+            .selectable(selected = isChosen, role = Role.RadioButton, onClick = onClick),
+    ) {
+        // Always there, so nothing moves when the other hero is chosen. Screen readers say "selected" instead.
+        Slab(
+            text = stringResource(R.string.choose_hero_chosen),
+            textColor = Ink,
+            color = Paper,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .alpha(if (isChosen) 1f else 0f)
+                .clearAndSetSemantics {},
+        )
+        Box(
+            contentAlignment = Alignment.BottomCenter,
+            modifier = Modifier.weight(1f),
+        ) {
+            // The shape of the wider hero for both, so both get equally big pixels.
+            Sprite(
+                animation = hero.idle,
+                startDelayMillis = if (hero == Hero.Male) 0 else 900, // They don't move like one person.
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .aspectRatio(71f / 113f),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Slab(
+            text = stringResource(hero.label),
+            textColor = if (isChosen) Paper else Ink,
+            color = if (isChosen) Ink else Paper,
+            style = MaterialTheme.typography.headlineSmall,
+        )
+    }
+}
+
+/** A short text on a leaning slab. */
+@Composable
+private fun Slab(text: String, textColor: Color, color: Color, style: TextStyle, modifier: Modifier = Modifier) {
+    val shape = SlantedShape(slant = 10.dp)
+    Text(
+        text = text,
+        color = textColor,
+        style = style,
+        modifier = modifier
+            .clip(shape)
+            .background(color)
+            .border(3.dp, Ink, shape)
+            .padding(horizontal = 22.dp, vertical = 6.dp),
+    )
+}
+
+/** The dark top. Its lower edge climbs to the right. */
+private fun DrawScope.header() {
+    val path = Path().apply {
+        moveTo(0f, 0f)
+        lineTo(size.width, 0f)
+        lineTo(size.width, size.height - 36.dp.toPx())
+        lineTo(0f, size.height)
+        close()
+    }
+    drawPath(path, Ink)
+}
+
+/** Each hero's colors on their own side, with a leaning ink line in between. */
+private fun DrawScope.twoSides() {
+    val top = Offset(size.width * 0.6f, 0f)
+    val bottom = Offset(size.width * 0.4f, size.height)
+    val right = Path().apply {
+        moveTo(top.x, top.y)
+        lineTo(size.width, 0f)
+        lineTo(size.width, size.height)
+        lineTo(bottom.x, bottom.y)
+        close()
+    }
+    side(Hero.Male.colors, down = 0f)
+    clipPath(right) { side(Hero.Female.colors, down = 0.12f) }
+    drawLine(Ink, top, bottom, strokeWidth = 12.dp.toPx())
+}
+
+private fun DrawScope.side(colors: HeroColors, down: Float) {
+    drawRect(colors.base)
+    slash(colors.light, leftTop = 0.3f + down, leftBottom = 0.5f + down)
+    slash(Paper, leftTop = 0.6f + down, leftBottom = 0.74f + down)
+}
+
+@Preview(widthDp = 384, heightDp = 757)
+@Composable
+private fun ChooseHeroPreview() {
+    RepRaidTheme { ChooseHeroScreen(onContinue = {}) }
+}
+
+@Preview(widthDp = 360, heightDp = 592, fontScale = 1.5f)
+@Composable
+private fun ChooseHeroBigTextPreview() {
+    RepRaidTheme { ChooseHeroScreen(onContinue = {}) }
+}

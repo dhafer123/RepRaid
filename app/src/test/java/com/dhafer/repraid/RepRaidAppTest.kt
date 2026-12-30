@@ -14,12 +14,19 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.reps.Exercise
+import com.dhafer.repraid.ui.theme.FemaleHeroColors
+import com.dhafer.repraid.ui.theme.HeroColors
+import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,14 +48,51 @@ class RepRaidAppTest {
 
     private val sets = mutableListOf<FakeSet>()
 
+    private var heroColors: HeroColors? = null
+
+    /** All but the first launch, unless a test clears it. */
+    @Before
+    fun chooseHero() {
+        HeroStore(compose.activity).hero = Hero.Male
+    }
+
     private val app = @Composable {
         RepRaidTheme {
             RepRaidApp { exercise, _ ->
+                heroColors = LocalHeroColors.current
                 val set = viewModel { FakeSet(exercise) }
                 if (sets.lastOrNull() !== set) sets += set
                 Text("Camera for ${set.exercise}")
             }
         }
+    }
+
+    @Test
+    fun `the first launch asks for the hero, and never again`() {
+        HeroStore(compose.activity).hero = null
+        compose.activityRule.scenario.onActivity { it.setContent(content = app) }
+        compose.onNodeWithText("Male").assertIsSelected()
+        compose.onNodeWithText("Female").performClick()
+        compose.onNodeWithText("Female").assertIsSelected()
+        compose.onNodeWithText("Male").assertIsNotSelected()
+        assertNull(HeroStore(compose.activity).hero) // Only "Continue" saves it.
+
+        compose.onNodeWithText("Continue").performClick()
+        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.onActivity { it.setContent(content = app) }
+        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+        assertEquals(Hero.Female, HeroStore(compose.activity).hero)
+    }
+
+    @Test
+    fun `the camera has the colors of the chosen hero`() {
+        HeroStore(compose.activity).hero = Hero.Female
+        compose.setContent(app)
+        compose.onNodeWithText("Open camera").performClick()
+        compose.waitForIdle()
+        assertEquals(FemaleHeroColors, heroColors)
     }
 
     @Test

@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import com.dhafer.repraid.R
 import kotlin.math.min
 
 /** Pictures that are shown one after the other, again and again. All must have the same size. */
@@ -27,25 +26,6 @@ class SpriteAnimation(
     /** Which frame to show at each step. */
     val order: List<Int>,
     val stepMillis: Int,
-)
-
-val MaleIdle = SpriteAnimation(
-    frames = listOf(R.drawable.hero_male_idle_1, R.drawable.hero_male_idle_2, R.drawable.hero_male_idle_3),
-    order = listOf(0, 1, 2, 1), // There and back, so the last step leads into the first.
-    stepMillis = 600,
-)
-
-val FemaleIdle = SpriteAnimation(
-    frames = listOf(R.drawable.hero_female_idle_1, R.drawable.hero_female_idle_2, R.drawable.hero_female_idle_3),
-    order = listOf(0, 1, 2, 1),
-    stepMillis = 600,
-)
-
-/** Only the upper position. The whole movement comes with the fight. */
-val MalePushUp = SpriteAnimation(
-    frames = listOf(R.drawable.hero_male_push_up),
-    order = listOf(0),
-    stepMillis = 600,
 )
 
 /** Plays [animation], as large as fits, standing on the bottom edge. */

@@ -1,11 +1,13 @@
 package com.dhafer.repraid.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,17 +41,21 @@ class SlantedShape(private val slant: Dp) : Shape {
     }
 }
 
-/** The main button of a screen, in the hero's light color. */
+/** The main button of a screen, normally in the hero's light color. */
 @Composable
 fun SlantedButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: Painter? = null,
+    color: Color = MaterialTheme.colorScheme.primary,
+    border: BorderStroke? = null,
 ) {
     Button(
         onClick = onClick,
         shape = SlantedShape(slant = 17.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = color),
+        border = border,
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
         modifier = modifier.heightIn(min = 52.dp),
     ) {
