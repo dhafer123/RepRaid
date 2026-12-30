@@ -21,6 +21,12 @@ class SquatMeterTest {
         timeMs += 50
     }
 
+    /** Stands still for the countdown. */
+    private fun getReady(lean: Float = 0f) {
+        stand(forMs = 3_000, lean = lean)
+        meter.rememberUpright()
+    }
+
     private fun stand(forMs: Int = 1_000, lean: Float = 0f) {
         knee = 155f
         repeat(forMs / 50) { show(bodyWithKnees(knee, knee, lean = lean)) }
@@ -41,7 +47,7 @@ class SquatMeterTest {
 
     @Test
     fun `a squat is measured once, when the player is back up`() {
-        stand()
+        getReady()
         move(toKnee = 60f, inMs = 1_000)
         hold(forMs = 200)
         assertEquals(0, squats.size)
@@ -70,7 +76,7 @@ class SquatMeterTest {
 
     @Test
     fun `the lean of standing is taken off`() {
-        stand(lean = 15f) // The phone is tilted.
+        getReady(lean = 15f) // The phone is tilted.
         move(toKnee = 60f, inMs = 1_000, fromLean = 15f, toLean = 55f)
         hold(forMs = 200, lean = 55f)
         move(toKnee = 155f, inMs = 800, fromLean = 55f, toLean = 15f)
@@ -80,12 +86,35 @@ class SquatMeterTest {
 
     @Test
     fun `looking like leaning back while standing counts too`() {
-        stand(lean = -10f)
+        getReady(lean = -10f)
         move(toKnee = 60f, inMs = 1_000, fromLean = -10f, toLean = 30f)
         hold(forMs = 200, lean = 30f)
         move(toKnee = 155f, inMs = 800, fromLean = 30f, toLean = -10f)
         stand(lean = -10f)
         assertEquals(40f, squats.single().extraLean!!, 3f)
+    }
+
+    @Test
+    fun `bending at the hips before the knees doesn't hide the lean`() {
+        getReady()
+        repeat(2) {
+            hold(forMs = 1_500, lean = 55f) // Already leaning, with straight legs.
+            move(toKnee = 80f, inMs = 1_000, fromLean = 55f, toLean = 60f)
+            hold(forMs = 200, lean = 60f)
+            move(toKnee = 155f, inMs = 800, fromLean = 60f, toLean = 55f)
+            hold(forMs = 1_500, lean = 55f)
+        }
+        for (squat in squats) assertEquals(60f, squat.extraLean!!, 3f)
+        assertEquals(2, squats.size)
+    }
+
+    @Test
+    fun `without an upright stance the lean is left out`() {
+        stand()
+        move(toKnee = 60f, inMs = 1_000)
+        move(toKnee = 155f, inMs = 800)
+        stand()
+        assertNull(squats.single().extraLean)
     }
 
     @Test
@@ -119,6 +148,7 @@ class SquatMeterTest {
         )
         for (angle in List(20) { 155f } + List(20) { 60f } + List(20) { 155f }) {
             show(hideShoulders(bodyWithKnees(angle, angle)))
+            if (timeMs == 1_000L) meter.rememberUpright()
         }
         assertNull(squats.single().extraLean)
         assertEquals(60f, squats.single().lowestKneeAngle, 0.5f)

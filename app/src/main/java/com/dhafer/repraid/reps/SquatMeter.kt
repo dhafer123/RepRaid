@@ -9,7 +9,10 @@ import com.dhafer.repraid.pose.trunk
 data class Squat(
     /** The knee at the bottom, in degrees. Smaller is deeper. */
     val lowestKneeAngle: Float,
-    /** How much further the upper body leaned at the bottom than while standing, in degrees. Null when hidden. */
+    /**
+     * How much further the upper body leaned at the bottom than while standing upright before the set, in degrees.
+     * Null when it was hidden.
+     */
     val extraLean: Float?,
     /** From standing to the bottom. Waiting at the bottom doesn't count. */
     val goingDownMs: Long,
@@ -28,11 +31,24 @@ class SquatMeter {
     /** The last 3 pictures, to smooth the knee angle. */
     private val newest = ArrayDeque<Moment>()
 
-    /** The last second of standing before the player goes down. */
+    /** The last seconds of standing before the player goes down. */
     private val standing = ArrayDeque<Moment>()
 
     /** The way down: every moment that was lower than all moments before it. The last one is the bottom. */
     private val wayDown = mutableListOf<Moment>()
+
+    /** The upper body of this player, standing upright in front of this phone. */
+    private var upright: Direction? = null
+
+    /**
+     * Takes the last seconds as standing upright. Call it when the countdown is over.
+     *
+     * The standing right before a squat can't be used instead: some players bend at the hips before they
+     * bend their knees. Compared with that, even the worst squat doesn't lean.
+     */
+    fun rememberUpright() {
+        upright = averageTrunk(standing)
+    }
 
     /** Adds the [body] in the picture taken at [timeMs]. Returns the squat when this picture finishes one. */
     fun add(timeMs: Long, body: Body?): Squat? {
@@ -67,7 +83,7 @@ class SquatMeter {
         val start = standing.lastOrNull() ?: return null
         val lowest = wayDown.lastOrNull()?.kneeAngle ?: return null
         val bottom = wayDown.filter { it.kneeAngle <= lowest + BOTTOM_DEGREES }
-        val upright = averageTrunk(standing)
+        val upright = upright
         return Squat(
             lowestKneeAngle = lowest,
             // Compared with standing, because a tilted phone makes everybody look like they lean.
@@ -81,7 +97,7 @@ class SquatMeter {
         moments.mapNotNull { it.trunk }.reduceOrNull(Direction::plus)
 
     private companion object {
-        const val STANDING_MS = 1_000L
+        const val STANDING_MS = 3_000L
 
         /** This close to the lowest angle, the player has arrived at the bottom. */
         const val BOTTOM_DEGREES = 5f

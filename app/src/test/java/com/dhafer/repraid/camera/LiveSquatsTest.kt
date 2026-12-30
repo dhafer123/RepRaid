@@ -122,6 +122,24 @@ class LiveSquatsTest {
     }
 
     @Test
+    fun `leaning before the knees bend still gets the chest tip`() = runTest(UnconfinedTestDispatcher()) {
+        var lean = 0f
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle, lean = lean) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        getReady()
+
+        lean = 55f
+        hold(155f, forMs = 2_000)
+        squat()
+        assertEquals(FormTip.ChestUp, viewModel.form.value?.tip)
+
+        lean = 10f
+        squat()
+        assertNull(viewModel.form.value?.tip)
+    }
+
+    @Test
     fun `lifting one knee after the other counts nothing`() = runTest(UnconfinedTestDispatcher()) {
         var liftsLeft = true
         tracker.bodyIn = { if (liftsLeft) bodyWithKnees(80f, 155f) else bodyWithKnees(155f, 80f) }

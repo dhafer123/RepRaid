@@ -149,8 +149,9 @@ class CameraViewModel(
         if (stage != SetStage.Started) {
             squatsBeforeStart = meter.count
             _form.value = null
-        } else if (squat != null) {
-            _form.value = squat.score()
+        } else {
+            if (_stage.value != SetStage.Started) meter.rememberUpright()
+            if (squat != null) _form.value = squat.score()
         }
         _squats.value = meter.count - squatsBeforeStart
         _stage.value = stage

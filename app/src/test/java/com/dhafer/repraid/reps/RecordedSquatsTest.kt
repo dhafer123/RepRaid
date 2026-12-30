@@ -43,7 +43,13 @@ class RecordedSquatsTest {
 
     private fun squats(pictures: List<WorkoutPicture>): List<Squat> {
         val meter = SquatMeter()
-        return pictures.mapNotNull { (timeMs, body) -> meter.add(timeMs, body) }
+        val countdown = StartCountdown()
+        return pictures.mapNotNull { (timeMs, body) ->
+            val waiting = countdown.stage != SetStage.Started
+            val squat = meter.add(timeMs, body)
+            if (countdown.add(timeMs, body) == SetStage.Started && waiting) meter.rememberUpright()
+            squat
+        }
     }
 
     /** Dhafer's squats are all deep, so they have to be clean. */
@@ -58,6 +64,24 @@ class RecordedSquatsTest {
                 }
             }
         }
+    }
+
+    /**
+     * A set with bad squats on purpose, some of them bending at the hips long before the knees.
+     * The knee angles and the lean show which squats were which.
+     */
+    @Test
+    fun `leaning and shallow squats get their own tip`() {
+        val tips = squats(read("workout-2026-12-30-073720.csv")).map { it.score().tip }
+        val low = FormTip.GoLower
+        val chest = FormTip.ChestUp
+        assertEquals(
+            listOf(
+                low, low, low, chest, low, low, low, chest, null, null,
+                null, low, low, low, chest, chest, null, low, low,
+            ),
+            tips,
+        )
     }
 
     @Test

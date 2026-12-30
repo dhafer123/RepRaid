@@ -25,10 +25,10 @@ class FormScoreTest {
     }
 
     @Test
-    fun `body position is worth 20 points, from 30 to 55 degrees`() {
-        assertEquals(100, score(clean.copy(extraLean = 30f)).points)
-        assertEquals(90, score(clean.copy(extraLean = 42.5f)).points)
-        assertEquals(FormScore(80, FormTip.ChestUp), score(clean.copy(extraLean = 55f)))
+    fun `body position is worth 20 points, from 35 to 45 degrees`() {
+        assertEquals(100, score(clean.copy(extraLean = 35f)).points)
+        assertEquals(90, score(clean.copy(extraLean = 40f)).points)
+        assertEquals(FormScore(80, FormTip.ChestUp), score(clean.copy(extraLean = 45f)))
         assertEquals(80, score(clean.copy(extraLean = 80f)).points)
     }
 
@@ -51,7 +51,7 @@ class FormScoreTest {
         assertEquals(FormTip.ChestUp, score(leaningAndDeepEnough).tip)
 
         // Control: 10 points, body position: 8, depth: 0.
-        assertEquals(FormTip.SlowDown, score(Squat(lowestKneeAngle = 70f, extraLean = 40f, goingDownMs = 200)).tip)
+        assertEquals(FormTip.SlowDown, score(Squat(lowestKneeAngle = 70f, extraLean = 39f, goingDownMs = 200)).tip)
     }
 
     @Test
