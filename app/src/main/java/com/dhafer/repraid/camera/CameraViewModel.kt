@@ -6,6 +6,8 @@ import androidx.camera.core.SurfaceRequest
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dhafer.repraid.fight.Fight
+import com.dhafer.repraid.fight.SnoozeSlime
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FrameRate
@@ -89,6 +91,11 @@ class CameraViewModel(
     /** The score of the newest rep in this set, null before the first one. */
     val form: StateFlow<FormScore?> = _form.asStateFlow()
 
+    private val _fight = MutableStateFlow(Fight(SnoozeSlime))
+
+    /** The fight against the boss. Each rep of this set hits once, and a new set is a new fight. */
+    val fight: StateFlow<Fight> = _fight.asStateFlow()
+
     /** Back to getting in position, starting with the next picture. After the countdown it counts from 0. */
     fun startNewSet() {
         newSetAsked.set(true)
@@ -154,9 +161,14 @@ class CameraViewModel(
         if (stage != SetStage.Started) {
             repsBeforeStart = meter.count
             _form.value = null
+            _fight.value = Fight(SnoozeSlime)
         } else {
             if (_stage.value != SetStage.Started) meter.rememberStart()
-            if (rep != null) _form.value = rep.score()
+            if (rep != null) {
+                val score = rep.score()
+                _form.value = score
+                _fight.value = _fight.value.hit(score)
+            }
         }
         _reps.value = meter.count - repsBeforeStart
         _stage.value = stage

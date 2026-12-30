@@ -19,6 +19,9 @@ data class Fight(
     /** The boss is beaten. */
     val isWon: Boolean get() = bossHealth == 0
 
+    /** The boss has a quarter of its health left, or less. */
+    val isBossTired: Boolean get() = bossHealth * 4 <= boss.health
+
     /** How much harder the combo makes the critical hits, in percent. */
     val comboBonus: Int get() = (combo * BONUS_PER_CRITICAL).coerceAtMost(HIGHEST_BONUS)
 

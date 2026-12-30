@@ -1,0 +1,79 @@
+package com.dhafer.repraid.ui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.fight.SnoozeSlimeSprites
+import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.reps.Exercise
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The feet stay where they are while the pictures change. */
+@RunWith(AndroidJUnit4::class)
+class SpriteFeetTest {
+
+    private val resources = ApplicationProvider.getApplicationContext<Context>().resources
+
+    private fun picture(id: Int): Bitmap =
+        BitmapFactory.decodeResource(resources, id, BitmapFactory.Options().apply { inScaled = false })
+
+    /** The columns the black outline covers just above the floor. The light around the hero isn't black. */
+    private fun Bitmap.onTheFloor(): IntRange {
+        val columns = (0 until width).filter { x ->
+            (height - 8 until height).any { y ->
+                val color = getPixel(x, y)
+                val brightness = (color shr 16 and 0xFF) + (color shr 8 and 0xFF) + (color and 0xFF)
+                color ushr 24 != 0 && brightness < 200
+            }
+        }
+        return columns.first()..columns.last()
+    }
+
+    @Test
+    fun `the back shoe stays in place while standing and while attacking`() {
+        for (hero in Hero.entries) {
+            for (animation in listOf(hero.idle, hero.attacking(Exercise.Squats))) {
+                val shoes = animation.frames.map { picture(it).onTheFloor().first }
+                assertTrue("$hero: $shoes", shoes.max() - shoes.min() <= 1)
+            }
+        }
+    }
+
+    @Test
+    fun `the feet are in the middle of what touches the floor`() {
+        for (hero in Hero.entries) {
+            val animations = Exercise.entries.flatMap { listOf(hero.doing(it), hero.attacking(it)) } + hero.idle
+            for (animation in animations) {
+                val floor = picture(animation.frames.first()).onTheFloor()
+                assertEquals("$hero", (floor.first + floor.last + 1) / 2f, animation.feet.toFloat(), 1.5f)
+            }
+        }
+    }
+
+    @Test
+    fun `all pictures of an attack have one size`() {
+        for (hero in Hero.entries) for (exercise in Exercise.entries) {
+            val sizes = hero.attacking(exercise).frames.map { picture(it).run { width to height } }
+            assertEquals(1, sizes.toSet().size)
+        }
+    }
+
+    @Test
+    fun `all pictures of the boss have one size and stand on the floor`() {
+        val sprites = SnoozeSlimeSprites
+        val pictures = (sprites.idle.frames + sprites.tired.frames +
+            listOf(sprites.hit, sprites.criticalHit, sprites.defeated)).map { picture(it) }
+        assertEquals(1, pictures.map { it.width to it.height }.toSet().size)
+        for (picture in pictures) {
+            val lowest = (0 until picture.height).last { y ->
+                (0 until picture.width).any { x -> picture.getPixel(x, y) ushr 24 != 0 }
+            }
+            assertTrue(picture.height - lowest <= 4)
+        }
+    }
+}

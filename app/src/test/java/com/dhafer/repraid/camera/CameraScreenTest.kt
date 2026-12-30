@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
+import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyAt
 import com.dhafer.repraid.pose.bodyWithKnees
@@ -51,6 +52,7 @@ class CameraScreenTest {
         RepRaidTheme {
             CameraScreen(
                 viewModel = viewModel { CameraViewModel(camera, exercise, recorder = recorder) { tracker } },
+                hero = Hero.Male,
                 onBack = { wentBack = true },
             )
         }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dhafer.repraid.BuildConfig
 import com.dhafer.repraid.R
+import com.dhafer.repraid.fight.FightStage
+import com.dhafer.repraid.fight.SnoozeSlimeSprites
+import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.pose.MediaPipeBodyTracker
 import com.dhafer.repraid.pose.Skeleton
 import com.dhafer.repraid.record.RecorderPanel
@@ -49,6 +53,7 @@ import java.io.File
 @Composable
 fun CameraScreen(
     viewModel: CameraViewModel,
+    hero: Hero,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,6 +63,7 @@ fun CameraScreen(
     val stage by viewModel.stage.collectAsStateWithLifecycle()
     val reps by viewModel.reps.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
+    val fight by viewModel.fight.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
 
     // Starts with this screen, and is cancelled when the screen goes away.
@@ -106,6 +112,16 @@ fun CameraScreen(
                         tracking = tracking,
                         viewModel = viewModel,
                         modifier = if (getReady == null) Modifier.safeDrawingPadding() else Modifier,
+                    )
+                }
+                // Here to try the animations. The fight screen (5.3) gives them their real place.
+                if (stage == SetStage.Started) {
+                    FightStage(
+                        fight = fight,
+                        hero = hero,
+                        exercise = viewModel.exercise,
+                        bossSprites = SnoozeSlimeSprites,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
                 }
             }

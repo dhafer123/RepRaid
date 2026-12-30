@@ -26,8 +26,8 @@ import com.dhafer.repraid.ui.theme.RepRaidTheme
  */
 @Composable
 fun RepRaidApp(
-    camera: @Composable (Exercise, onBack: () -> Unit) -> Unit = { exercise, onBack ->
-        CameraScreen(cameraViewModel(exercise), onBack)
+    camera: @Composable (Hero, Exercise, onBack: () -> Unit) -> Unit = { hero, exercise, onBack ->
+        CameraScreen(cameraViewModel(exercise), hero, onBack)
     },
 ) {
     val context = LocalContext.current
@@ -47,7 +47,7 @@ fun RepRaidApp(
 
 /** First the set up, then the camera. Real navigation comes with the home screen (6.1). */
 @Composable
-private fun SetUpAndCamera(hero: Hero, camera: @Composable (Exercise, onBack: () -> Unit) -> Unit) {
+private fun SetUpAndCamera(hero: Hero, camera: @Composable (Hero, Exercise, onBack: () -> Unit) -> Unit) {
     var exercise by rememberSaveable { mutableStateOf(Exercise.Squats) }
     var isCameraOpen by rememberSaveable { mutableStateOf(false) }
     val closeCamera = { isCameraOpen = false }
@@ -57,7 +57,7 @@ private fun SetUpAndCamera(hero: Hero, camera: @Composable (Exercise, onBack: ()
         // Normally a view model lives as long as the activity. In here it lives as long as the camera screen,
         // so each visit starts a new set, and turning the phone still keeps the old one.
         CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-            camera(exercise, closeCamera)
+            camera(hero, exercise, closeCamera)
         }
     } else {
         SetUpScreen(

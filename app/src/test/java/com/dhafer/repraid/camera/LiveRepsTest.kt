@@ -3,6 +3,10 @@ package com.dhafer.repraid.camera
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.fight.Fight
+import com.dhafer.repraid.fight.Hit
+import com.dhafer.repraid.fight.HitStrength
+import com.dhafer.repraid.fight.SnoozeSlime
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.LEFT_WRIST
 import com.dhafer.repraid.pose.RIGHT_WRIST
@@ -125,6 +129,29 @@ class LiveRepsTest {
         viewModel.startNewSet()
         hold(155f)
         assertNull(viewModel.form.value)
+    }
+
+    @Test
+    fun `each rep hits the boss, and a new set is a new fight`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+
+        hold(155f)
+        squat() // Before the start, so the boss doesn't feel it.
+        getReady()
+        assertEquals(Fight(SnoozeSlime), viewModel.fight.value)
+
+        squat()
+        assertEquals(Hit(22, HitStrength.Critical), viewModel.fight.value.lastHit)
+        hold(100f)
+        hold(155f)
+        assertEquals(Hit(5, HitStrength.Weak), viewModel.fight.value.lastHit)
+        assertEquals(500 - 22 - 5, viewModel.fight.value.bossHealth)
+
+        viewModel.startNewSet()
+        hold(155f)
+        assertEquals(Fight(SnoozeSlime), viewModel.fight.value)
     }
 
     private var height = 1f

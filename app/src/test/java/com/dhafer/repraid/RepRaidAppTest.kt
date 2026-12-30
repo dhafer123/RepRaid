@@ -49,6 +49,7 @@ class RepRaidAppTest {
     private val sets = mutableListOf<FakeSet>()
 
     private var heroColors: HeroColors? = null
+    private var cameraHero: Hero? = null
 
     /** All but the first launch, unless a test clears it. */
     @Before
@@ -58,7 +59,8 @@ class RepRaidAppTest {
 
     private val app = @Composable {
         RepRaidTheme {
-            RepRaidApp { exercise, _ ->
+            RepRaidApp { hero, exercise, _ ->
+                cameraHero = hero
                 heroColors = LocalHeroColors.current
                 val set = viewModel { FakeSet(exercise) }
                 if (sets.lastOrNull() !== set) sets += set
@@ -87,11 +89,12 @@ class RepRaidAppTest {
     }
 
     @Test
-    fun `the camera has the colors of the chosen hero`() {
+    fun `the camera has the chosen hero and their colors`() {
         HeroStore(compose.activity).hero = Hero.Female
         compose.setContent(app)
         compose.onNodeWithText("Open camera").performClick()
         compose.waitForIdle()
+        assertEquals(Hero.Female, cameraHero)
         assertEquals(FemaleHeroColors, heroColors)
     }
 
