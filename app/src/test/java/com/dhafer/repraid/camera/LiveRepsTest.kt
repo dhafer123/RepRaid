@@ -3,10 +3,13 @@ package com.dhafer.repraid.camera
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.bosses.Opponent
+import com.dhafer.repraid.fight.Boss
 import com.dhafer.repraid.fight.Fight
 import com.dhafer.repraid.fight.Hit
 import com.dhafer.repraid.fight.HitStrength
 import com.dhafer.repraid.fight.SnoozeSlime
+import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.LEFT_WRIST
 import com.dhafer.repraid.pose.RIGHT_WRIST
@@ -47,7 +50,7 @@ class LiveRepsTest {
 
     private fun TestScope.newViewModel(exercise: Exercise = Exercise.Squats) =
         // A new tracker each time, because leaving the screen closes the old one.
-        CameraViewModel(camera, exercise, UnconfinedTestDispatcher(testScheduler)) {
+        slimeFight(camera, exercise, UnconfinedTestDispatcher(testScheduler)) {
             FakeBodyTracker().also { it.bodyIn = tracker.bodyIn }
         }
 
@@ -154,6 +157,29 @@ class LiveRepsTest {
         viewModel.startNewFight()
         hold(155f)
         assertEquals(Fight(SnoozeSlime), viewModel.fight.value)
+    }
+
+    @Test
+    fun `each rep hits the chosen boss, also in the next fight`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val opponent = Opponent("test", Boss(health = 20), SnoozeSlimeSprites)
+        val viewModel = CameraViewModel(
+            camera,
+            opponent,
+            Exercise.Squats,
+            UnconfinedTestDispatcher(testScheduler),
+        ) { tracker }
+        backgroundScope.launch { viewModel.runCamera(owner) }
+
+        hold(155f)
+        getReady()
+        assertEquals(20, viewModel.fight.value.bossHealth)
+        squat() // 22 for a clean one.
+        assertTrue(viewModel.fight.value.isWon)
+
+        viewModel.startNewFight()
+        hold(155f)
+        assertEquals(Fight(opponent.boss), viewModel.fight.value)
     }
 
     private var height = 1f

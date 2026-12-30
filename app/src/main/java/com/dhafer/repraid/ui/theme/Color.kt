@@ -10,6 +10,9 @@ val BossRed = Color(0xFFFF3B4E)
 val Critical = Color(0xFFFFD34D)
 val Muted = Color(0xFFC9D3EA)
 
+/** Behind what the player can't have yet, or didn't choose. */
+val Slate = Color(0xFF30354F)
+
 /** The three shades that change with the chosen hero. */
 @Immutable
 data class HeroColors(val base: Color, val light: Color, val dark: Color)

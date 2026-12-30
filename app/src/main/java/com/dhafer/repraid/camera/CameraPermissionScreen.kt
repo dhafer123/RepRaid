@@ -42,9 +42,11 @@ import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
+/** Why the app needs the camera. [hero] is the chosen one, or null for both when the player hasn't chosen yet. */
 @Composable
 fun CameraPermissionScreen(
     step: PermissionStep,
+    hero: Hero?,
     onAllow: () -> Unit,
     onNotNow: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -55,7 +57,8 @@ fun CameraPermissionScreen(
         Column(Modifier.fillMaxSize()) {
             // The words are measured first. The heroes get the space that is left.
             Heroes(
-                Modifier
+                hero = hero,
+                modifier = Modifier
                     .weight(1f)
                     .zIndex(1f) // Their feet stand in front of the dark ground.
                     .statusBarsPadding()
@@ -148,7 +151,11 @@ private fun Buttons(
 }
 
 @Composable
-private fun Heroes(modifier: Modifier = Modifier) {
+private fun Heroes(hero: Hero?, modifier: Modifier = Modifier) {
+    if (hero != null) {
+        Sprite(hero.idle, modifier.fillMaxWidth())
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -198,13 +205,21 @@ private fun RefusedPreview() = PreviewStep(PermissionStep.Refused)
 @Composable
 private fun BlockedPreview() = PreviewStep(PermissionStep.Blocked)
 
+@Preview(widthDp = 384, heightDp = 832)
+@Composable
+private fun TakenAwayPreview() = PreviewStep(PermissionStep.Ask, Hero.Female)
+
+@Preview(widthDp = 384, heightDp = 832)
+@Composable
+private fun TakenAwayBlockedPreview() = PreviewStep(PermissionStep.Blocked, Hero.Male)
+
 @Preview(widthDp = 360, heightDp = 640, fontScale = 1.5f)
 @Composable
 private fun SmallScreenBigTextPreview() = PreviewStep(PermissionStep.Ask)
 
 @Composable
-private fun PreviewStep(step: PermissionStep) {
-    RepRaidTheme {
-        CameraPermissionScreen(step, onAllow = {}, onNotNow = {}, onOpenSettings = {})
+private fun PreviewStep(step: PermissionStep, hero: Hero? = null) {
+    RepRaidTheme(hero?.colors ?: LocalHeroColors.current) {
+        CameraPermissionScreen(step, hero, onAllow = {}, onNotNow = {}, onOpenSettings = {})
     }
 }

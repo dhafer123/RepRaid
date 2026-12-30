@@ -9,22 +9,35 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.bosses.AllBosses
+import com.dhafer.repraid.bosses.ListedBoss
+import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.camera.CameraScreen
 import com.dhafer.repraid.camera.CameraViewModel
 import com.dhafer.repraid.camera.FakeFrontCamera
+import com.dhafer.repraid.camera.slimeFight
+import com.dhafer.repraid.fight.Boss
+import com.dhafer.repraid.fight.BossSprites
 import com.dhafer.repraid.fight.FakeFightEffects
+import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.pose.FakeBodyTracker
+import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.ui.theme.FemaleHeroColors
 import com.dhafer.repraid.ui.theme.HeroColors
@@ -60,6 +73,7 @@ class RepRaidAppTest {
 
     private var heroColors: HeroColors? = null
     private var cameraHero: Hero? = null
+    private var bosses: List<ListedBoss> = AllBosses
 
     /** All but the first launch, unless a test clears it. */
     @Before
@@ -69,13 +83,14 @@ class RepRaidAppTest {
 
     private val app = @Composable {
         RepRaidTheme {
-            RepRaidApp { visit ->
+            RepRaidApp(bosses) { visit ->
                 cameraHero = visit.hero
                 heroColors = LocalHeroColors.current
                 val set = viewModel { FakeSet(visit.exercise) }
                 if (sets.lastOrNull() !== set) sets += set
                 Column {
                     Text("Camera for ${set.exercise}")
+                    Text("Boss with ${visit.opponent.boss.health} health")
                     Button(onClick = visit.onBack) { Text("Back to set up") }
                     Button(onClick = visit.onHome) { Text("Back home") }
                 }
@@ -203,6 +218,80 @@ class RepRaidAppTest {
     }
 
     @Test
+    fun `the locked bosses are in the list, but nothing opens them`() {
+        compose.setContent(app)
+        compose.onNodeWithText("All bosses").performClick()
+        for (locked in listOf("Couch Golem", "Kettle King")) {
+            compose.onNode(hasText(locked) and hasText("Coming later"))
+                .performScrollTo().assertIsDisplayed().assertHasNoClickAction()
+                .performTouchInput { click() }
+            compose.onNodeWithText("Bosses").assertExists()
+            compose.onNodeWithText("Fight Snooze Slime").assertIsDisplayed()
+        }
+        compose.onNode(hasText("Snooze Slime") and hasText("Ready to fight")).assertIsSelected()
+    }
+
+    /** Named like the golem, because names have to be in the app's texts. */
+    private val testBoss = Opponent(
+        id = "test",
+        boss = Boss(health = 60),
+        sprites = with(SnoozeSlimeSprites) {
+            BossSprites(R.string.boss_couch_golem, idle, tired, hit, criticalHit, defeated)
+        },
+    )
+
+    @Test
+    fun `a boss added as data is in the list, and can be chosen and fought`() {
+        bosses = AllBosses + testBoss
+        // Like the real activity, which sets its content again after each turn.
+        compose.activityRule.scenario.onActivity { it.setContent(content = app) }
+        compose.onNodeWithText("500 health").performScrollTo().assertIsDisplayed() // Home still has the first one.
+        compose.onNodeWithText("All bosses").performClick()
+        val newBoss = hasText("Couch Golem") and hasText("Ready to fight")
+        compose.onNode(newBoss).performScrollTo().assertIsNotSelected().performClick().assertIsSelected()
+        compose.onNode(hasText("Snooze Slime") and hasText("Ready to fight")).assertIsNotSelected()
+
+        compose.onNodeWithText("Fight Couch Golem").performClick()
+        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Boss with 60 health").assertIsDisplayed()
+
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.onActivity { it.setContent(content = app) }
+        compose.onNodeWithText("Boss with 60 health").assertIsDisplayed()
+
+        goBack()
+        goBack()
+        compose.onNode(newBoss).assertIsSelected() // Still chosen.
+    }
+
+    @Test
+    fun `the real camera screen shows the chosen boss`() {
+        val camera = FakeFrontCamera()
+        val tracker = FakeBodyTracker().apply { bodyIn = { bodyWithKnees(155f, 155f) } }
+        compose.setContent {
+            RepRaidApp(bosses = listOf(testBoss) + AllBosses) { visit ->
+                CameraScreen(
+                    viewModel = viewModel { CameraViewModel(camera, visit.opponent, visit.exercise) { tracker } },
+                    hero = visit.hero,
+                    onBack = visit.onBack,
+                    onHome = visit.onHome,
+                    effects = FakeFightEffects(),
+                )
+            }
+        }
+        compose.onNodeWithText("60 health").performScrollTo().assertIsDisplayed()
+        openSetUp()
+        compose.onNodeWithText("Open camera").performClick()
+        compose.waitForIdle()
+        for (timeMs in 0L..4_500L step 50) {
+            camera.takePicture(timeMs)
+            compose.waitUntil { tracker.seen.lastOrNull() == timeMs }
+        }
+        compose.waitUntil { compose.onAllNodesWithText("60 / 60").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Couch Golem").assertIsDisplayed()
+    }
+
+    @Test
     fun `the button in the camera leads back to the set up`() {
         compose.setContent(app)
         openSetUp()
@@ -252,7 +341,7 @@ class RepRaidAppTest {
         compose.setContent {
             RepRaidApp { visit ->
                 CameraScreen(
-                    viewModel = viewModel { CameraViewModel(camera, visit.exercise) { FakeBodyTracker() } },
+                    viewModel = viewModel { slimeFight(camera, visit.exercise) { FakeBodyTracker() } },
                     hero = visit.hero,
                     onBack = visit.onBack,
                     onHome = visit.onHome,

@@ -61,7 +61,7 @@ class CameraScreenTest {
     ) = compose.setContent {
         RepRaidTheme {
             CameraScreen(
-                viewModel = viewModel { CameraViewModel(camera, exercise, recorder = recorder) { tracker } },
+                viewModel = viewModel { slimeFight(camera, exercise, recorder = recorder) { tracker } },
                 hero = Hero.Male,
                 onBack = { wentBack = true },
                 onHome = { wentHome = true },

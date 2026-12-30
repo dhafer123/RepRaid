@@ -22,7 +22,11 @@ import androidx.navigation3.runtime.metadata
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.dhafer.repraid.bosses.AllBosses
 import com.dhafer.repraid.bosses.BossesScreen
+import com.dhafer.repraid.bosses.ListedBoss
+import com.dhafer.repraid.bosses.Opponent
+import com.dhafer.repraid.bosses.opponent
 import com.dhafer.repraid.camera.CameraScreen
 import com.dhafer.repraid.camera.cameraViewModel
 import com.dhafer.repraid.hero.ChooseHeroScreen
@@ -43,15 +47,16 @@ data object HomeKey : NavKey
 data object BossesKey : NavKey
 
 @Serializable
-data object SetUpKey : NavKey
+data class SetUpKey(val bossId: String) : NavKey
 
 /** The camera with the fight, up to the victory. */
 @Serializable
-data class FightKey(val exercise: Exercise) : NavKey
+data class FightKey(val bossId: String, val exercise: Exercise) : NavKey
 
 /** What a fight needs from the app. */
 class FightVisit(
     val hero: Hero,
+    val opponent: Opponent,
     val exercise: Exercise,
     /** Back to the set up. */
     val onBack: () -> Unit,
@@ -60,12 +65,13 @@ class FightVisit(
 
 /**
  * On the first launch the player chooses a hero, and everything after that has the hero's colors.
- * [fight] is what "Open camera" shows. Tests pass their own.
+ * [fight] is what "Open camera" shows. Tests pass their own, and their own [bosses].
  */
 @Composable
 fun RepRaidApp(
+    bosses: List<ListedBoss> = AllBosses,
     fight: @Composable (FightVisit) -> Unit = {
-        CameraScreen(cameraViewModel(it.exercise), it.hero, it.onBack, it.onHome)
+        CameraScreen(cameraViewModel(it.opponent, it.exercise), it.hero, it.onBack, it.onHome)
     },
 ) {
     val context = LocalContext.current
@@ -79,13 +85,13 @@ fun RepRaidApp(
                 chosenHero = it
             },
         )
-        else -> RepRaidTheme(hero.colors) { Screens(hero, fight) }
+        else -> RepRaidTheme(hero.colors) { Screens(hero, bosses, fight) }
     }
 }
 
 /** Home, and everything the player can open from there. */
 @Composable
-private fun Screens(hero: Hero, fight: @Composable (FightVisit) -> Unit) {
+private fun Screens(hero: Hero, bosses: List<ListedBoss>, fight: @Composable (FightVisit) -> Unit) {
     val backStack = rememberNavBackStack(HomeKey)
     // Kept here and not on the set up screen, so the next fight starts with the same exercise.
     var exercise by rememberSaveable { mutableStateOf(Exercise.Squats) }
@@ -104,27 +110,30 @@ private fun Screens(hero: Hero, fight: @Composable (FightVisit) -> Unit) {
         predictivePopTransitionSpec = { slide(SlideDirection.End) }, // Follows the finger.
         entryProvider = entryProvider {
             entry<HomeKey> { key ->
+                val opponent = bosses.opponent() // The first one, until the app knows who is beaten (7).
                 HomeScreen(
                     hero = hero,
-                    onFight = { backStack.open(SetUpKey, from = key) },
+                    opponent = opponent,
+                    onFight = { backStack.open(SetUpKey(opponent.id), from = key) },
                     onAllBosses = { backStack.open(BossesKey, from = key) },
                 )
             }
             entry<BossesKey> { key ->
-                BossesScreen(onFight = { backStack.open(SetUpKey, from = key) })
+                BossesScreen(bosses, onFight = { backStack.open(SetUpKey(it.id), from = key) })
             }
             entry<SetUpKey> { key ->
                 SetUpScreen(
                     hero = hero,
                     exercise = exercise,
                     onChoose = { exercise = it },
-                    onOpenCamera = { backStack.open(FightKey(exercise), from = key) },
+                    onOpenCamera = { backStack.open(FightKey(key.bossId, exercise), from = key) },
                 )
             }
             entry<FightKey>(metadata = noSlide) { key ->
                 fight(
                     FightVisit(
                         hero = hero,
+                        opponent = bosses.opponent(key.bossId),
                         exercise = key.exercise,
                         onBack = { backStack.remove(key) },
                         onHome = backStack::goHome,

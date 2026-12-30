@@ -24,7 +24,7 @@ class CameraViewModelTest {
 
     @Test
     fun `an open camera is not a problem`() = runTest(UnconfinedTestDispatcher()) {
-        val viewModel = CameraViewModel(FakeFrontCamera(), Exercise.Squats) { FakeBodyTracker() }
+        val viewModel = slimeFight(FakeFrontCamera(), Exercise.Squats) { FakeBodyTracker() }
         backgroundScope.launch { viewModel.runCamera(owner) }
 
         assertFalse(viewModel.hasProblem.value)
@@ -34,7 +34,7 @@ class CameraViewModelTest {
     fun `the problem goes away when the other app lets go of the camera`() =
         runTest(UnconfinedTestDispatcher()) {
             val camera = FakeFrontCamera()
-            val viewModel = CameraViewModel(camera, Exercise.Squats) { FakeBodyTracker() }
+            val viewModel = slimeFight(camera, Exercise.Squats) { FakeBodyTracker() }
             backgroundScope.launch { viewModel.runCamera(owner) }
 
             camera.takenByAnotherApp()
@@ -46,7 +46,7 @@ class CameraViewModelTest {
 
     @Test
     fun `a phone without a front camera is a problem, not a crash`() = runTest {
-        val viewModel = CameraViewModel(FakeFrontCamera(failure = IllegalArgumentException()), Exercise.Squats) {
+        val viewModel = slimeFight(FakeFrontCamera(failure = IllegalArgumentException()), Exercise.Squats) {
             FakeBodyTracker()
         }
         viewModel.runCamera(owner)
@@ -56,7 +56,7 @@ class CameraViewModelTest {
 
     @Test
     fun `a camera that can't be set up is a problem, not a crash`() = runTest {
-        val viewModel = CameraViewModel(FakeFrontCamera(failure = InitializationException("broken")), Exercise.Squats) {
+        val viewModel = slimeFight(FakeFrontCamera(failure = InitializationException("broken")), Exercise.Squats) {
             FakeBodyTracker()
         }
         viewModel.runCamera(owner)
@@ -67,7 +67,7 @@ class CameraViewModelTest {
     @Test
     fun `the camera stops when the screen goes away`() = runTest(UnconfinedTestDispatcher()) {
         val camera = FakeFrontCamera()
-        val screen = launch { CameraViewModel(camera, Exercise.Squats) { FakeBodyTracker() }.runCamera(owner) }
+        val screen = launch { slimeFight(camera, Exercise.Squats) { FakeBodyTracker() }.runCamera(owner) }
         assertEquals(1, camera.running)
 
         screen.cancelAndJoin()

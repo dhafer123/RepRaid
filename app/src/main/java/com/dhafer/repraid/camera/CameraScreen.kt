@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dhafer.repraid.BuildConfig
 import com.dhafer.repraid.R
+import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.fight.BossHealth
 import com.dhafer.repraid.fight.Combo
 import com.dhafer.repraid.fight.EffectSettings
@@ -51,7 +52,6 @@ import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.fight.FightPanel
 import com.dhafer.repraid.fight.FightPanelOverlap
 import com.dhafer.repraid.fight.PlayEffects
-import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.fight.Strike
 import com.dhafer.repraid.fight.Victory
 import com.dhafer.repraid.fight.rememberEffectSettings
@@ -176,7 +176,13 @@ private fun BoxScope.GetReadyLayer(
     ) {
         if (getReady != null) GetReadyHeader(getReady, viewModel.exercise, isPaused = isPaused)
         if (getReady is SetStage.GetInPosition) {
-            if (isPaused) BossHealth(fight, SnoozeSlimeSprites, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            if (isPaused) {
+                BossHealth(
+                    fight = fight,
+                    bossSprites = viewModel.opponent.sprites,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                )
+            }
             SlantedButton(
                 text = stringResource(R.string.back_to_set_up),
                 onClick = onBack,
@@ -229,13 +235,13 @@ private fun BoxScope.FightLayer(
             hero = hero,
             exercise = viewModel.exercise,
             depth = depth,
-            bossSprites = SnoozeSlimeSprites,
+            bossSprites = viewModel.opponent.sprites,
             maxStageHeight = windowHeight * 0.4f,
             modifier = Modifier.onSizeChanged { onPanelHeight(with(density) { it.height.toDp() }) },
         )
         if (strike.isVictory) {
             Victory(
-                bossName = SnoozeSlimeSprites.name,
+                bossName = viewModel.opponent.name,
                 exercise = viewModel.exercise,
                 reps = reps,
                 onFightAgain = viewModel::startNewFight,
@@ -305,11 +311,12 @@ private fun TrackingLabel(tracking: Tracking, modifier: Modifier = Modifier) {
 
 /** Builds the view model with the real camera and pose model. Tests pass their own. */
 @Composable
-fun cameraViewModel(exercise: Exercise): CameraViewModel {
+fun cameraViewModel(opponent: Opponent, exercise: Exercise): CameraViewModel {
     val appContext = LocalContext.current.applicationContext
     return viewModel {
         CameraViewModel(
             frontCamera = CameraXFrontCamera(appContext),
+            opponent = opponent,
             exercise = exercise,
             // Only in debug builds. Players are promised that nothing is saved.
             recorder = if (BuildConfig.DEBUG) WorkoutRecorder(workoutFolder(appContext)) else null,

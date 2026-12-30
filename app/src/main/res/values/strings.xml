@@ -30,6 +30,7 @@
 
     <string name="bosses_title">Bosses</string>
     <string name="bosses_ready">Ready to fight</string>
+    <string name="bosses_locked">Coming later</string>
     <string name="bosses_fight">Fight %1$s</string>
 
     <string name="set_up_title">Pick your attack</string>
@@ -80,6 +81,8 @@
     <string name="tip_slow_down">Go down slower</string>
 
     <string name="boss_snooze_slime">Snooze Slime</string>
+    <string name="boss_couch_golem">Couch Golem</string>
+    <string name="boss_kettle_king">Kettle King</string>
     <!-- What the boss has left, out of what it started with. -->
     <string name="boss_health">%1$d / %2$d</string>
     <string name="damage">−%1$d</string>

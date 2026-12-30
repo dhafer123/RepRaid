@@ -6,8 +6,8 @@ import androidx.camera.core.SurfaceRequest
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.fight.Fight
-import com.dhafer.repraid.fight.SnoozeSlime
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FrameRate
@@ -50,6 +50,8 @@ sealed interface Tracking {
  */
 class CameraViewModel(
     private val frontCamera: FrontCamera,
+    /** Who the player fights. */
+    val opponent: Opponent,
     /** What the player does in this set. */
     val exercise: Exercise,
     private val trackingDispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -94,7 +96,7 @@ class CameraViewModel(
     /** The score of the newest rep in this fight, null before the first one. */
     val form: StateFlow<FormScore?> = _form.asStateFlow()
 
-    private val _fight = MutableStateFlow(Fight(SnoozeSlime))
+    private val _fight = MutableStateFlow(Fight(opponent.boss))
 
     /** The fight against the boss. Each rep hits once. After winning, nothing counts anymore. */
     val fight: StateFlow<Fight> = _fight.asStateFlow()
@@ -160,7 +162,7 @@ class CameraViewModel(
             countdown = StartCountdown(exercise)
             _reps.value = 0
             _form.value = null
-            _fight.value = Fight(SnoozeSlime)
+            _fight.value = Fight(opponent.boss)
         }
         if (_fight.value.isWon) { // The winner may walk up to the phone, without pausing or counting anything.
             _depth.value = Depth.Up

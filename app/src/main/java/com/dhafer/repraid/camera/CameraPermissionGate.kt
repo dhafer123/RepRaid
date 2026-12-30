@@ -19,6 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.dhafer.repraid.hero.HeroStore
+import com.dhafer.repraid.ui.theme.LocalHeroColors
+import com.dhafer.repraid.ui.theme.RepRaidTheme
 
 /** What the player has answered so far. */
 enum class PermissionStep {
@@ -66,12 +69,17 @@ fun CameraPermissionGate(content: @Composable () -> Unit) {
         if (!context.isCameraAllowed()) question.launch(Manifest.permission.CAMERA)
     }
 
-    CameraPermissionScreen(
-        step = step,
-        onAllow = { question.launch(Manifest.permission.CAMERA) },
-        onNotNow = { step = PermissionStep.Refused },
-        onOpenSettings = { settings.launch(appSettingsIntent(context)) },
-    )
+    // Null on the first launch. Later the camera can be taken away again, and then the player has a hero.
+    val hero = remember { HeroStore(context).hero }
+    RepRaidTheme(hero?.colors ?: LocalHeroColors.current) {
+        CameraPermissionScreen(
+            step = step,
+            hero = hero,
+            onAllow = { question.launch(Manifest.permission.CAMERA) },
+            onNotNow = { step = PermissionStep.Refused },
+            onOpenSettings = { settings.launch(appSettingsIntent(context)) },
+        )
+    }
 }
 
 private fun Context.isCameraAllowed(): Boolean =

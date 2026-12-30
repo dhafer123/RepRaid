@@ -44,7 +44,7 @@ class BodyTrackingTest {
 
     @Test
     fun `a picture with somebody in it gives a body`() = runTest(UnconfinedTestDispatcher()) {
-        val viewModel = CameraViewModel(camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) { tracker }
+        val viewModel = slimeFight(camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) { tracker }
         backgroundScope.launch { viewModel.runCamera(owner) }
         assertEquals(Tracking.Starting, viewModel.tracking.value)
 
@@ -61,7 +61,7 @@ class BodyTrackingTest {
 
     @Test
     fun `a busy tracker skips to the newest picture`() = runTest {
-        val viewModel = CameraViewModel(camera, Exercise.Squats, StandardTestDispatcher(testScheduler)) { tracker }
+        val viewModel = slimeFight(camera, Exercise.Squats, StandardTestDispatcher(testScheduler)) { tracker }
         backgroundScope.launch { viewModel.runCamera(owner) }
         runCurrent()
 
@@ -77,7 +77,7 @@ class BodyTrackingTest {
     @Test
     fun `a broken model is reported and the camera keeps running`() =
         runTest(UnconfinedTestDispatcher()) {
-            val viewModel = CameraViewModel(camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) { tracker }
+            val viewModel = slimeFight(camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) { tracker }
             backgroundScope.launch { viewModel.runCamera(owner) }
 
             tracker.broken = true
@@ -91,7 +91,7 @@ class BodyTrackingTest {
 
     @Test
     fun `a model that can't be loaded is reported`() = runTest(UnconfinedTestDispatcher()) {
-        val viewModel = CameraViewModel(camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) {
+        val viewModel = slimeFight(camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) {
             throw MediaPipeException(MediaPipeException.StatusCode.NOT_FOUND, "no model")
         }
         backgroundScope.launch { viewModel.runCamera(owner) }
@@ -102,7 +102,7 @@ class BodyTrackingTest {
 
     @Test
     fun `the model is closed when the screen goes away`() = runTest(UnconfinedTestDispatcher()) {
-        val viewModel = CameraViewModel(camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) { tracker }
+        val viewModel = slimeFight(camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) { tracker }
         val screen = launch { viewModel.runCamera(owner) }
         assertFalse(tracker.isClosed)
 
@@ -116,7 +116,7 @@ class BodyTrackingTest {
         Dispatchers.setMain(dispatcher) // The recording runs in viewModelScope.
         try {
             val recorder = WorkoutRecorder(folder.root, dispatcher)
-            val viewModel = CameraViewModel(camera, Exercise.Squats, dispatcher, recorder) { tracker }
+            val viewModel = slimeFight(camera, Exercise.Squats, dispatcher, recorder) { tracker }
             backgroundScope.launch { viewModel.runCamera(owner) }
 
             viewModel.startRecording()

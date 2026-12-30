@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.dhafer.repraid.R
-import com.dhafer.repraid.fight.SnoozeSlime
-import com.dhafer.repraid.fight.SnoozeSlimeSprites
+import com.dhafer.repraid.bosses.Opponent
+import com.dhafer.repraid.bosses.SnoozeSlimeOpponent
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
@@ -52,6 +52,7 @@ import com.dhafer.repraid.ui.theme.RepRaidTheme
 @Composable
 fun HomeScreen(
     hero: Hero,
+    opponent: Opponent,
     onFight: () -> Unit,
     onAllBosses: () -> Unit,
     modifier: Modifier = Modifier,
@@ -66,6 +67,7 @@ fun HomeScreen(
             val smallest = 300.dp + 120.dp * LocalDensity.current.fontScale
             Poster(
                 hero = hero,
+                opponent = opponent,
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
                     .height(maxHeight.coerceAtLeast(smallest)),
@@ -97,7 +99,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Poster(hero: Hero, modifier: Modifier = Modifier) {
+private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier) {
     val colors = LocalHeroColors.current
     Column(
         modifier
@@ -120,13 +122,13 @@ private fun Poster(hero: Hero, modifier: Modifier = Modifier) {
                 .zIndex(1f) // In front of the boss's side,
                 .offset(y = 12.dp), // with the feet a bit over its edge.
         )
-        BossSide()
+        BossSide(opponent)
     }
 }
 
 /** The boss, its name and its health, on a red band that climbs to the right. */
 @Composable
-private fun BossSide(modifier: Modifier = Modifier) {
+private fun BossSide(opponent: Opponent, modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
@@ -146,15 +148,15 @@ private fun BossSide(modifier: Modifier = Modifier) {
                     .zIndex(1f)
                     .offset(x = 10.dp),
             )
-            Sprite(animation = SnoozeSlimeSprites.idle, modifier = Modifier.size(168.dp, 162.dp))
+            Sprite(animation = opponent.sprites.idle, modifier = Modifier.size(168.dp, 162.dp))
         }
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 124.dp, bottom = 28.dp)) {
             OutlinedText(
-                text = stringResource(SnoozeSlimeSprites.name),
+                text = stringResource(opponent.name),
                 style = MaterialTheme.typography.headlineLarge,
             )
             Text(
-                text = stringResource(R.string.home_boss_health, SnoozeSlime.health),
+                text = stringResource(R.string.home_boss_health, opponent.boss.health),
                 color = Paper,
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -205,5 +207,5 @@ private fun HomeOnItsSidePreview() = PreviewHome(Hero.Male)
 
 @Composable
 private fun PreviewHome(hero: Hero) {
-    RepRaidTheme(hero.colors) { HomeScreen(hero, onFight = {}, onAllBosses = {}) }
+    RepRaidTheme(hero.colors) { HomeScreen(hero, SnoozeSlimeOpponent, onFight = {}, onAllBosses = {}) }
 }
