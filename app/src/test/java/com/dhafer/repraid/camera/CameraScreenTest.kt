@@ -119,10 +119,14 @@ class CameraScreenTest {
     }
 
     @Test
-    fun `the screen counts down, shows the squats, and a new set starts over`() {
+    fun `the screen counts down, shows the squats and their score, and a new set starts over`() {
         // Standing for the countdown, down for half a second, and standing again.
         tracker.bodyIn = { timeMs ->
-            if (timeMs in 4_000..4_500) bodyWithKnees(60f, 60f) else bodyWithKnees(155f, 155f)
+            when (timeMs) {
+                in 4_000..4_500 -> bodyWithKnees(60f, 60f)
+                in 5_500..6_000 -> bodyWithKnees(110f, 110f) // Shallow.
+                else -> bodyWithKnees(155f, 155f)
+            }
         }
         showScreen()
         compose.waitForIdle()
@@ -136,13 +140,21 @@ class CameraScreenTest {
         compose.waitUntilExactlyOneExists(hasText("0"))
         compose.onNodeWithText("squats").assertIsDisplayed()
         compose.onNodeWithText("Got you. Hold still.").assertDoesNotExist()
+        compose.onNodeWithText("Form", substring = true).assertDoesNotExist()
 
         for (timeMs in 3_950L..5_000L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("1"))
         compose.onNodeWithText("squat").assertIsDisplayed()
+        compose.onNodeWithText("Form 90").assertIsDisplayed()
+        compose.onNodeWithText("Go lower").assertDoesNotExist()
+
+        for (timeMs in 5_050L..6_500L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("2"))
+        compose.onNodeWithText("Form 20").assertIsDisplayed()
+        compose.onNodeWithText("Go lower").assertIsDisplayed()
 
         compose.onNodeWithText("New set").performClick()
-        takeAndTrack(5_050)
+        takeAndTrack(6_550)
         compose.waitUntilExactlyOneExists(hasText("Get in position"))
         compose.onNodeWithText("New set").assertDoesNotExist()
     }

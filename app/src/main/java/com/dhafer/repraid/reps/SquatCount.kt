@@ -16,16 +16,40 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.asTextSize
+import com.dhafer.repraid.ui.theme.BossRed
+import com.dhafer.repraid.ui.theme.Critical
 import com.dhafer.repraid.ui.theme.LocalHeroColors
+import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
-/** How many squats the player did, big enough to read from 2 meters away. */
+/**
+ * How many squats the player did, big enough to read from 2 meters away.
+ * [form] is the score of the last one, with a tip when it could be better.
+ */
 @Composable
-fun SquatCount(count: Int, onNewSet: () -> Unit, modifier: Modifier = Modifier) {
+fun SquatCount(count: Int, form: FormScore?, onNewSet: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        form?.tip?.let { tip ->
+            OutlinedText(
+                text = stringResource(
+                    when (tip) {
+                        FormTip.GoLower -> R.string.tip_go_lower
+                        FormTip.ChestUp -> R.string.tip_chest_up
+                        FormTip.SlowDown -> R.string.tip_slow_down
+                    },
+                ),
+                style = MaterialTheme.typography.displaySmall,
+            )
+        }
+        CountAndScore(count, form?.points, onNewSet)
+    }
+}
+
+@Composable
+private fun CountAndScore(count: Int, score: Int?, onNewSet: () -> Unit) {
     // Three digits need smaller letters to leave room for the button.
     val numberSize = (if (count < 100) 170.dp else 125.dp).asTextSize()
     Row(
-        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -42,19 +66,39 @@ fun SquatCount(count: Int, onNewSet: () -> Unit, modifier: Modifier = Modifier) 
                 style = MaterialTheme.typography.displaySmall,
                 color = LocalHeroColors.current.light,
             )
+            if (score != null) {
+                OutlinedText(
+                    text = stringResource(R.string.form_score, score),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = scoreColor(score),
+                )
+            }
             SlantedButton(text = stringResource(R.string.new_set), onClick = onNewSet)
         }
     }
 }
 
-@Preview(widthDp = 384)
-@Composable
-private fun SquatCountPreview() {
-    RepRaidTheme { SquatCount(count = 12, onNewSet = {}) }
+/** The colors of the hits in the fight: gold for a critical one, red for a weak one. */
+private fun scoreColor(score: Int) = when {
+    score >= FormScore.CLEAN -> Critical
+    score >= FormScore.WEAK -> Paper
+    else -> BossRed
 }
 
 @Preview(widthDp = 384)
 @Composable
+private fun SquatCountPreview() {
+    RepRaidTheme { SquatCount(count = 12, form = FormScore(98, tip = null), onNewSet = {}) }
+}
+
+@Preview(widthDp = 384)
+@Composable
+private fun SquatCountTipPreview() {
+    RepRaidTheme { SquatCount(count = 12, form = FormScore(58, FormTip.GoLower), onNewSet = {}) }
+}
+
+@Preview(widthDp = 360, fontScale = 1.5f)
+@Composable
 private fun SquatCountLongPreview() {
-    RepRaidTheme { SquatCount(count = 100, onNewSet = {}) }
+    RepRaidTheme { SquatCount(count = 100, form = FormScore(80, FormTip.ChestUp), onNewSet = {}) }
 }

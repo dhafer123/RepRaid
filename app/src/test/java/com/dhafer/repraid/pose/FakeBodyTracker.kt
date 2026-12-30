@@ -28,12 +28,16 @@ fun standingBody(): Body {
     return bodyAt().copy(points = points)
 }
 
-/** A body whose knees are bent to these angles, in degrees. Only the legs have a place in the room. */
+/**
+ * A body whose knees are bent to these angles, in degrees. Only the legs and shoulders have a place in the room.
+ * The upper body leans forward by [lean] degrees.
+ */
 fun bodyWithKnees(
     left: Float,
     right: Float,
     leftVisibility: Float = 1f,
     rightVisibility: Float = 1f,
+    lean: Float = 0f,
 ): Body {
     val points = bodyAt().points.toMutableList()
     fun bend(hip: Int, knee: Int, ankle: Int, degrees: Float, visibility: Float) {
@@ -49,6 +53,13 @@ fun bodyWithKnees(
     }
     bend(LEFT_HIP, LEFT_KNEE, LEFT_ANKLE, left, leftVisibility)
     bend(RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE, right, rightVisibility)
+    val leaning = Math.toRadians(lean.toDouble())
+    for ((shoulder, hip) in listOf(LEFT_SHOULDER to LEFT_HIP, RIGHT_SHOULDER to RIGHT_HIP)) {
+        points[shoulder] = points[shoulder].copy(
+            y = points[hip].y - 0.5f * cos(leaning).toFloat(),
+            z = points[hip].z - 0.5f * sin(leaning).toFloat(),
+        )
+    }
     return bodyAt().copy(points = points)
 }
 

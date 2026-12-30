@@ -7,6 +7,7 @@ import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.pose.standingBody
 import com.dhafer.repraid.record.readWorkout
+import com.dhafer.repraid.reps.FormTip
 import com.dhafer.repraid.reps.SetStage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,6 +95,30 @@ class LiveSquatsTest {
         assertEquals(0, viewModel.squats.value)
         hold(155f)
         assertEquals(1, viewModel.squats.value)
+    }
+
+    @Test
+    fun `the score is for the newest squat, and a new set clears it`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+
+        hold(155f)
+        squat() // Too early to count, so it gets no score either.
+        getReady()
+        assertNull(viewModel.form.value)
+
+        hold(100f)
+        hold(155f)
+        assertEquals(FormTip.GoLower, viewModel.form.value?.tip)
+
+        squat()
+        assertEquals(90, viewModel.form.value?.points) // Deep and upright, but it was a drop.
+        assertNull(viewModel.form.value?.tip)
+
+        viewModel.startNewSet()
+        hold(155f)
+        assertNull(viewModel.form.value)
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.dhafer.repraid.pose.kneeAngle
 import com.dhafer.repraid.record.WorkoutPicture
 import com.dhafer.repraid.record.readWorkout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -38,6 +39,25 @@ class RecordedSquatsTest {
             count(read(name).filterIndexed { index, _ -> index % 3 == 0 })
         }
         assertEquals(sets, counted)
+    }
+
+    private fun squats(pictures: List<WorkoutPicture>): List<Squat> {
+        val meter = SquatMeter()
+        return pictures.mapNotNull { (timeMs, body) -> meter.add(timeMs, body) }
+    }
+
+    /** Dhafer's squats are all deep, so they have to be clean. */
+    @Test
+    fun `every recorded squat gets a clean score, also on a phone three times slower`() {
+        for ((name, count) in sets) {
+            for (step in listOf(1, 3)) {
+                val squats = squats(read(name).filterIndexed { index, _ -> index % step == 0 })
+                assertEquals(count, squats.size)
+                for (squat in squats) {
+                    assertTrue("$name: $squat", squat.score().points >= FormScore.CLEAN)
+                }
+            }
+        }
     }
 
     @Test

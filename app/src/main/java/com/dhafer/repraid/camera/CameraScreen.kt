@@ -54,6 +54,7 @@ fun CameraScreen(
     val tracking by viewModel.tracking.collectAsStateWithLifecycle()
     val stage by viewModel.stage.collectAsStateWithLifecycle()
     val squats by viewModel.squats.collectAsStateWithLifecycle()
+    val form by viewModel.form.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
 
     // Starts with this screen, and is cancelled when the screen goes away.
@@ -111,6 +112,7 @@ fun CameraScreen(
             if (stage == SetStage.Started) {
                 SquatCount(
                     count = squats,
+                    form = form,
                     onNewSet = viewModel::startNewSet,
                     modifier = Modifier
                         .align(Alignment.BottomStart)

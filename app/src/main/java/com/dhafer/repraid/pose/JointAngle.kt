@@ -3,19 +3,26 @@ package com.dhafer.repraid.pose
 import kotlin.math.acos
 import kotlin.math.sqrt
 
-/** The angle at [joint] between its two neighbors, in degrees: 180 is straight. Uses the places in the room. */
-fun jointAngle(from: BodyPoint, joint: BodyPoint, to: BodyPoint): Float {
-    val ax = from.x - joint.x
-    val ay = from.y - joint.y
-    val az = from.z - joint.z
-    val bx = to.x - joint.x
-    val by = to.y - joint.y
-    val bz = to.z - joint.z
-    val lengths = sqrt(ax * ax + ay * ay + az * az) * sqrt(bx * bx + by * by + bz * bz)
-    // Rounding can end just above 1, where acos has no answer.
-    val cosine = ((ax * bx + ay * by + az * bz) / lengths).coerceIn(-1f, 1f)
-    return Math.toDegrees(acos(cosine).toDouble()).toFloat()
+/** The way from one spot in the room to another. */
+data class Direction(val x: Float, val y: Float, val z: Float) {
+
+    operator fun plus(other: Direction) = Direction(x + other.x, y + other.y, z + other.z)
+
+    /** The angle between two directions, in degrees: 0 is the same way, 180 the opposite way. */
+    fun angleTo(other: Direction): Float {
+        // Rounding can end just above 1, where acos has no answer.
+        val cosine = ((x * other.x + y * other.y + z * other.z) / (length * other.length)).coerceIn(-1f, 1f)
+        return Math.toDegrees(acos(cosine).toDouble()).toFloat()
+    }
+
+    private val length get() = sqrt(x * x + y * y + z * z)
 }
+
+private fun BodyPoint.directionTo(other: BodyPoint) = Direction(other.x - x, other.y - y, other.z - z)
+
+/** The angle at [joint] between its two neighbors, in degrees: 180 is straight. Uses the places in the room. */
+fun jointAngle(from: BodyPoint, joint: BodyPoint, to: BodyPoint): Float =
+    joint.directionTo(from).angleTo(joint.directionTo(to))
 
 /**
  * The angle of the straighter knee, or null when no whole leg can be seen.
@@ -29,3 +36,14 @@ val Body.kneeAngle: Float?
 
 private fun Body.angleIfSeen(from: Int, joint: Int, to: Int): Float? =
     if (seen(from, joint, to)) jointAngle(points[from], points[joint], points[to]) else null
+
+/**
+ * The way the upper body points, from the hips up to the shoulders, or null when neither side can be seen.
+ * It always uses both sides, so it doesn't jump when one arm hides a shoulder for a moment.
+ */
+val Body.trunk: Direction?
+    get() = if (seen(LEFT_SHOULDER, LEFT_HIP) || seen(RIGHT_SHOULDER, RIGHT_HIP)) {
+        points[LEFT_HIP].directionTo(points[LEFT_SHOULDER]) + points[RIGHT_HIP].directionTo(points[RIGHT_SHOULDER])
+    } else {
+        null
+    }

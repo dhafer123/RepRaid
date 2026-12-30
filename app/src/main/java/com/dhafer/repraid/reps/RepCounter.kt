@@ -8,7 +8,7 @@ fun squatCounter() = RepCounter(downAngle = 115f, upAngle = 140f)
  * A rep counts on the way up. Between the two angles nothing changes, so a wobble halfway,
  * or a small bounce at the bottom, isn't a second rep.
  */
-class RepCounter(private val downAngle: Float, private val upAngle: Float) {
+class RepCounter(private val downAngle: Float, val upAngle: Float) {
 
     private enum class Position { Up, Down }
 
@@ -17,6 +17,9 @@ class RepCounter(private val downAngle: Float, private val upAngle: Float) {
 
     /** Where the player is. Null until they stand, so getting up from the floor isn't a rep. */
     private var position: Position? = null
+
+    /** True from the way down until the rep counts. */
+    val isDown: Boolean get() = position == Position.Down
 
     /** What the last picture showed, and since when. It becomes [position] after a moment. */
     private var candidate: Position? = null

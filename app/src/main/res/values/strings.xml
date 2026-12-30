@@ -33,6 +33,11 @@
         <item quantity="one">squat</item>
         <item quantity="other">squats</item>
     </plurals>
+    <!-- The score of the last squat, from 0 to 100. -->
+    <string name="form_score">Form %1$d</string>
+    <string name="tip_go_lower">Go lower</string>
+    <string name="tip_chest_up">Keep your chest up</string>
+    <string name="tip_slow_down">Go down slower</string>
     <string name="new_set">New set</string>
 
     <string name="record_start">Record</string>
