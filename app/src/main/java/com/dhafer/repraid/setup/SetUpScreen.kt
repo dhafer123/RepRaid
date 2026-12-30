@@ -41,8 +41,12 @@ import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.reps.Exercise
+import com.dhafer.repraid.ui.From
+import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.SlantedShape
+import com.dhafer.repraid.ui.glideIn
+import com.dhafer.repraid.ui.glidingBackground
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.Paper
@@ -57,10 +61,11 @@ fun SetUpScreen(
     onOpenCamera: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val entrance = LocalEntrance.current
     Column(
         modifier
             .fillMaxSize()
-            .background(Ink),
+            .glidingBackground(entrance, LocalHeroColors.current),
     ) {
         // On small screens and with big text, everything but the button scrolls.
         Column(
@@ -75,6 +80,7 @@ fun SetUpScreen(
                 modifier = Modifier
                     .statusBarsPadding()
                     .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 32.dp)
+                    .glideIn(entrance, From.Left)
                     .semantics { heading() },
             )
             ExerciseCards(exercise, onChoose)
@@ -88,7 +94,8 @@ fun SetUpScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp)
+                .glideIn(entrance, From.Below, order = 2),
         )
     }
 }
@@ -96,20 +103,24 @@ fun SetUpScreen(
 @Composable
 private fun ExerciseCards(chosen: Exercise, onChoose: (Exercise) -> Unit) {
     val color = LocalHeroColors.current.base
+    val entrance = LocalEntrance.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(4.dp), // They lean, so they look further apart.
         modifier = Modifier
             .fillMaxWidth()
-            .drawBehind { climbingBand(color) }
+            .drawBehind { climbingBand(color, entrance.line(3)) }
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 52.dp)
             .selectableGroup(),
     ) {
-        for (exercise in Exercise.entries) {
+        Exercise.entries.forEachIndexed { index, exercise ->
             ExerciseCard(
                 exercise = exercise,
                 isChosen = exercise == chosen,
                 onClick = { onChoose(exercise) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    // One from each side.
+                    .glideIn(entrance, if (index == 0) From.Left else From.Right),
             )
         }
     }
@@ -155,31 +166,42 @@ private fun ExerciseCard(
 
 @Composable
 private fun PhonePlace(hero: Hero, exercise: Exercise) {
+    val entrance = LocalEntrance.current
     Column(
         Modifier
             .fillMaxWidth()
-            .drawBehind { climbingBand(Paper) }
+            .drawBehind { climbingBand(Paper, entrance.line(4)) }
             .padding(start = 24.dp, end = 24.dp, bottom = 44.dp),
     ) {
         Text(
             text = stringResource(R.string.set_up_place_title),
             color = Ink,
             style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier
+                .glideIn(entrance, From.Left, order = 1)
+                .semantics { heading() },
         )
-        PhonePlacePicture(hero, exercise, Modifier.fillMaxWidth())
+        PhonePlacePicture(
+            hero = hero,
+            exercise = exercise,
+            modifier = Modifier
+                .fillMaxWidth()
+                .glideIn(entrance, From.Right, order = 1),
+        )
     }
 }
 
 /** The picture in words, one step at a time. */
 @Composable
 private fun Steps(exercise: Exercise) {
+    val entrance = LocalEntrance.current
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .drawBehind { climbingBand(Ink) }
-            .padding(horizontal = 24.dp),
+            .drawBehind { climbingBand(Ink, entrance.line(5)) }
+            .padding(horizontal = 24.dp)
+            .glideIn(entrance, From.Left, order = 2),
     ) {
         exercise.steps.forEachIndexed { index, step ->
             Row {
@@ -225,8 +247,9 @@ private val Exercise.steps: List<Int>
 /**
  * A background whose edges climb to the right. On the right it starts above its own place,
  * over the end of the band before it, so there is never a gap between two bands.
+ * [progress] is how far the band has glided in.
  */
-private fun DrawScope.climbingBand(color: Color) {
+private fun DrawScope.climbingBand(color: Color, progress: Float) {
     val climb = 36.dp.toPx()
     val path = Path().apply {
         moveTo(0f, 0f)
@@ -235,7 +258,7 @@ private fun DrawScope.climbingBand(color: Color) {
         lineTo(0f, size.height)
         close()
     }
-    drawPath(path, color)
+    glideIn(progress) { drawPath(path, color) }
 }
 
 // The test phone is 832 high, and its system bars take about 75 of that.

@@ -40,11 +40,16 @@ import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.reps.Exercise
+import com.dhafer.repraid.ui.Entrance
+import com.dhafer.repraid.ui.From
+import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.SlantedShape
 import com.dhafer.repraid.ui.Sprite
 import com.dhafer.repraid.ui.asTextSize
+import com.dhafer.repraid.ui.glideIn
+import com.dhafer.repraid.ui.glidingBackground
 import com.dhafer.repraid.ui.slash
 import com.dhafer.repraid.ui.theme.HeroColors
 import com.dhafer.repraid.ui.theme.Ink
@@ -66,10 +71,11 @@ fun VictoryScreen(
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val entrance = LocalEntrance.current
     Column(
         modifier
             .fillMaxSize()
-            .background(Ink),
+            .glidingBackground(entrance, LocalHeroColors.current),
     ) {
         BoxWithConstraints(Modifier.weight(1f)) {
             // On small screens, with big text and on a phone turned on its side, everything but the buttons scrolls.
@@ -86,7 +92,8 @@ fun VictoryScreen(
         Column(
             Modifier
                 .navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp)
+                .glideIn(entrance, From.Below, order = 2),
         ) {
             SlantedButton(
                 text = stringResource(R.string.fight_again),
@@ -110,13 +117,14 @@ fun VictoryScreen(
 @Composable
 private fun Winner(hero: Hero, modifier: Modifier = Modifier) {
     val colors = LocalHeroColors.current
+    val entrance = LocalEntrance.current
     // Ignores the phone's font setting, because a bigger title would break in the middle of the word.
     val titleSize = 96.dp.asTextSize()
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = modifier
             .fillMaxWidth()
-            .drawBehind { poster(colors) }
+            .drawBehind { poster(colors, entrance) }
             .statusBarsPadding(),
     ) {
         Sprite(
@@ -124,7 +132,8 @@ private fun Winner(hero: Hero, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = 96.dp) // The tips of the flames may reach behind the title, but not the head.
-                .offset(y = 8.dp), // With the feet a bit over the edge.
+                .offset(y = 8.dp) // With the feet a bit over the edge.
+                .glideIn(entrance, From.Left),
         )
         OutlinedText(
             text = stringResource(R.string.victory_title),
@@ -133,6 +142,7 @@ private fun Winner(hero: Hero, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .padding(top = 20.dp)
                 .rotate(-5f)
+                .glideIn(entrance, From.Right, order = 1)
                 .semantics { heading() },
         )
     }
@@ -162,11 +172,13 @@ private fun Results(
             ),
             value = reps.toString(),
             shift = 24.dp,
+            order = 0,
         )
         Result(
             label = stringResource(R.string.victory_form_score),
             value = formScore.toString(),
             shift = 12.dp,
+            order = 1,
             color = LocalHeroColors.current.base,
             textColor = Paper,
         )
@@ -174,25 +186,37 @@ private fun Results(
             label = stringResource(R.string.victory_best_combo),
             value = stringResource(R.string.victory_combo, bestCombo),
             shift = 0.dp,
+            order = 2,
         )
         Text(
             text = stringResource(R.string.victory_beaten, stringResource(bossName)),
             color = Paper,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .glideIn(LocalEntrance.current, From.Left, order = 2),
         )
     }
 }
 
 /** One number on its slab, which is pushed to the right by [shift]. */
 @Composable
-private fun Result(label: String, value: String, shift: Dp, color: Color = Paper, textColor: Color = Ink) {
+private fun Result(
+    label: String,
+    value: String,
+    shift: Dp,
+    /** The slabs glide in one after the other. */
+    order: Int,
+    color: Color = Paper,
+    textColor: Color = Ink,
+) {
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .padding(start = shift, end = 24.dp - shift)
             .fillMaxWidth()
+            .glideIn(LocalEntrance.current, From.Right, order)
             .background(color, SlantedShape(slant = 12.dp))
             .semantics(mergeDescendants = true) {} // Read aloud as one: the name and its number.
             .padding(horizontal = 24.dp, vertical = 3.dp),
@@ -208,17 +232,17 @@ private fun Result(label: String, value: String, shift: Dp, color: Color = Paper
 }
 
 /** The hero's colors, down to an edge that climbs to the right. Below it is ink, like behind the numbers. */
-private fun DrawScope.poster(hero: HeroColors) {
-    drawRect(hero.base)
-    slash(Paper, leftTop = 0.50f, leftBottom = 0.88f)
-    slash(hero.light, leftTop = 0.88f, leftBottom = 1f)
+private fun DrawScope.poster(hero: HeroColors, entrance: Entrance) {
+    glideIn(entrance.line(3)) { drawRect(hero.base) }
+    glideIn(entrance.line(4)) { slash(Paper, leftTop = 0.50f, leftBottom = 0.88f) }
+    glideIn(entrance.line(5)) { slash(hero.light, leftTop = 0.88f, leftBottom = 1f) }
     val edge = Path().apply {
         moveTo(0f, size.height)
         lineTo(size.width, size.height - size.width * 0.16f)
         lineTo(size.width, size.height)
         close()
     }
-    drawPath(edge, Ink)
+    glideIn(entrance.line(2)) { drawPath(edge, Ink) }
 }
 
 @Preview(widthDp = 384, heightDp = 757)

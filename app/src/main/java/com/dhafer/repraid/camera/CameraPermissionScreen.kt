@@ -33,9 +33,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.dhafer.repraid.R
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.ui.From
+import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.Sprite
+import com.dhafer.repraid.ui.glideIn
 import com.dhafer.repraid.ui.slash
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.LocalHeroColors
@@ -52,6 +55,7 @@ fun CameraPermissionScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val entrance = LocalEntrance.current
     Box(modifier.fillMaxSize()) {
         PermissionBackground()
         Column(Modifier.fillMaxSize()) {
@@ -67,15 +71,17 @@ fun CameraPermissionScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .drawBehind { inkFloor() }
+                    .drawBehind { glideIn(entrance.line(3)) { inkFloor() } }
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
                     .padding(horizontal = 24.dp)
                     .padding(top = 6.dp, bottom = 16.dp),
             ) {
-                Words(step)
+                Column(Modifier.glideIn(entrance, From.Left, order = 1)) { Words(step) }
                 Spacer(Modifier.height(20.dp))
-                Buttons(step, onAllow, onNotNow, onOpenSettings)
+                Column(Modifier.glideIn(entrance, From.Below, order = 2)) {
+                    Buttons(step, onAllow, onNotNow, onOpenSettings)
+                }
             }
         }
     }
@@ -152,8 +158,14 @@ private fun Buttons(
 
 @Composable
 private fun Heroes(hero: Hero?, modifier: Modifier = Modifier) {
+    val entrance = LocalEntrance.current
     if (hero != null) {
-        Sprite(hero.idle, modifier.fillMaxWidth())
+        Sprite(
+            hero.idle,
+            modifier
+                .fillMaxWidth()
+                .glideIn(entrance, From.Left),
+        )
         return
     }
     Row(
@@ -162,20 +174,38 @@ private fun Heroes(hero: Hero?, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.Bottom,
     ) {
         // The weights are the widths of the pictures, so both heroes get equally big pixels.
-        Sprite(Hero.Male.idle, Modifier.weight(55f).fillMaxHeight())
+        Sprite(
+            Hero.Male.idle,
+            Modifier
+                .weight(55f)
+                .fillMaxHeight()
+                .glideIn(entrance, From.Left),
+        )
         Spacer(Modifier.weight(8f))
         // A small delay, so they don't move like one person.
-        Sprite(Hero.Female.idle, Modifier.weight(71f).fillMaxHeight(), startDelayMillis = 900)
+        Sprite(
+            Hero.Female.idle,
+            Modifier
+                .weight(71f)
+                .fillMaxHeight()
+                .glideIn(entrance, From.Right),
+            startDelayMillis = 900,
+        )
     }
 }
 
 @Composable
 private fun PermissionBackground() {
     val hero = LocalHeroColors.current
+    val entrance = LocalEntrance.current
     Canvas(Modifier.fillMaxSize()) {
-        drawRect(hero.base)
-        slash(hero.light, leftTop = 0.19f, leftBottom = 0.35f, rightTop = 0.01f, rightBottom = 0.13f)
-        slash(Paper, leftTop = 0.34f, leftBottom = 0.56f, rightTop = 0.13f, rightBottom = 0.33f)
+        glideIn(entrance.line(0)) { drawRect(hero.base) }
+        glideIn(entrance.line(1)) {
+            slash(hero.light, leftTop = 0.19f, leftBottom = 0.35f, rightTop = 0.01f, rightBottom = 0.13f)
+        }
+        glideIn(entrance.line(2)) {
+            slash(Paper, leftTop = 0.34f, leftBottom = 0.56f, rightTop = 0.13f, rightBottom = 0.33f)
+        }
     }
 }
 

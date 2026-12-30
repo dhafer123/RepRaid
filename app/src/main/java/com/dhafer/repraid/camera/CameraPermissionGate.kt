@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.dhafer.repraid.hero.HeroStore
+import com.dhafer.repraid.ui.GlideBetween
 import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
@@ -49,11 +50,6 @@ fun CameraPermissionGate(content: @Composable () -> Unit) {
         onPauseOrDispose { }
     }
 
-    if (allowed) {
-        content()
-        return
-    }
-
     val question = rememberLauncherForActivityResult(RequestPermission()) { granted ->
         allowed = granted
         if (!granted) {
@@ -69,16 +65,22 @@ fun CameraPermissionGate(content: @Composable () -> Unit) {
         if (!context.isCameraAllowed()) question.launch(Manifest.permission.CAMERA)
     }
 
-    // Null on the first launch. Later the camera can be taken away again, and then the player has a hero.
-    val hero = remember { HeroStore(context).hero }
-    RepRaidTheme(hero?.colors ?: LocalHeroColors.current) {
-        CameraPermissionScreen(
-            step = step,
-            hero = hero,
-            onAllow = { question.launch(Manifest.permission.CAMERA) },
-            onNotNow = { step = PermissionStep.Refused },
-            onOpenSettings = { settings.launch(appSettingsIntent(context)) },
-        )
+    GlideBetween(allowed) { isAllowed ->
+        if (isAllowed) {
+            content()
+        } else {
+            // Null on the first launch. Later the camera can be taken away again, and then the player has a hero.
+            val hero = remember { HeroStore(context).hero }
+            RepRaidTheme(hero?.colors ?: LocalHeroColors.current) {
+                CameraPermissionScreen(
+                    step = step,
+                    hero = hero,
+                    onAllow = { question.launch(Manifest.permission.CAMERA) },
+                    onNotNow = { step = PermissionStep.Refused },
+                    onOpenSettings = { settings.launch(appSettingsIntent(context)) },
+                )
+            }
+        }
     }
 }
 

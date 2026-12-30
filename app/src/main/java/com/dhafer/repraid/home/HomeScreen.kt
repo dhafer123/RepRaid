@@ -1,7 +1,6 @@
 package com.dhafer.repraid.home
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -37,9 +36,14 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.bosses.SnoozeSlimeOpponent
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.ui.Entrance
+import com.dhafer.repraid.ui.From
+import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.Sprite
+import com.dhafer.repraid.ui.glideIn
+import com.dhafer.repraid.ui.glidingBackground
 import com.dhafer.repraid.ui.slash
 import com.dhafer.repraid.ui.theme.BossRed
 import com.dhafer.repraid.ui.theme.HeroColors
@@ -57,10 +61,11 @@ fun HomeScreen(
     onAllBosses: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val entrance = LocalEntrance.current
     Column(
         modifier
             .fillMaxSize()
-            .background(Ink),
+            .glidingBackground(entrance, LocalHeroColors.current),
     ) {
         BoxWithConstraints(Modifier.weight(1f)) {
             // On small screens, with big text and on a phone turned on its side, the poster scrolls.
@@ -86,13 +91,15 @@ fun HomeScreen(
                 textColor = Paper,
                 border = BorderStroke(3.dp, Paper),
                 style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.glideIn(entrance, From.Right, order = 1),
             )
             SlantedButton(
                 text = stringResource(R.string.home_fight),
                 onClick = onFight,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp),
+                    .padding(top = 12.dp)
+                    .glideIn(entrance, From.Below, order = 2),
             )
         }
     }
@@ -101,10 +108,11 @@ fun HomeScreen(
 @Composable
 private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier) {
     val colors = LocalHeroColors.current
+    val entrance = LocalEntrance.current
     Column(
         modifier
             .fillMaxWidth()
-            .drawBehind { heroSide(colors) },
+            .drawBehind { heroSide(colors, entrance) },
     ) {
         OutlinedText(
             text = stringResource(R.string.app_name),
@@ -112,6 +120,7 @@ private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier
             modifier = Modifier
                 .statusBarsPadding()
                 .padding(start = 24.dp, end = 24.dp, top = 12.dp)
+                .glideIn(entrance, From.Left)
                 .semantics { heading() },
         )
         Sprite(
@@ -120,7 +129,8 @@ private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(0.56f)
                 .zIndex(1f) // In front of the boss's side,
-                .offset(y = 12.dp), // with the feet a bit over its edge.
+                .offset(y = 12.dp) // with the feet a bit over its edge.
+                .glideIn(entrance, From.Left),
         )
         BossSide(opponent)
     }
@@ -129,17 +139,19 @@ private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier
 /** The boss, its name and its health, on a red band that climbs to the right. */
 @Composable
 private fun BossSide(opponent: Opponent, modifier: Modifier = Modifier) {
+    val entrance = LocalEntrance.current
     Box(
         modifier
             .fillMaxWidth()
-            .drawBehind { bossSide() },
+            .drawBehind { glideIn(entrance.line(6)) { bossSide() } },
     ) {
         Row(
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset(y = (-36).dp) // Into the part of the band that climbs.
-                .padding(end = 8.dp),
+                .padding(end = 8.dp)
+                .glideIn(entrance, From.Right, order = 1),
         ) {
             OutlinedText(
                 text = stringResource(R.string.home_versus),
@@ -150,7 +162,11 @@ private fun BossSide(opponent: Opponent, modifier: Modifier = Modifier) {
             )
             Sprite(animation = opponent.sprites.idle, modifier = Modifier.size(168.dp, 162.dp))
         }
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 124.dp, bottom = 28.dp)) {
+        Column(
+            Modifier
+                .padding(start = 24.dp, end = 24.dp, top = 124.dp, bottom = 28.dp)
+                .glideIn(entrance, From.Left, order = 1),
+        ) {
             OutlinedText(
                 text = stringResource(opponent.name),
                 style = MaterialTheme.typography.headlineLarge,
@@ -164,10 +180,10 @@ private fun BossSide(opponent: Opponent, modifier: Modifier = Modifier) {
     }
 }
 
-private fun DrawScope.heroSide(hero: HeroColors) {
-    drawRect(hero.base)
-    slash(hero.light, leftTop = 0.36f, leftBottom = 0.54f)
-    slash(Paper, leftTop = 0.54f, leftBottom = 0.86f)
+private fun DrawScope.heroSide(hero: HeroColors, entrance: Entrance) {
+    glideIn(entrance.line(3)) { drawRect(hero.base) }
+    glideIn(entrance.line(4)) { slash(hero.light, leftTop = 0.36f, leftBottom = 0.54f) }
+    glideIn(entrance.line(5)) { slash(Paper, leftTop = 0.54f, leftBottom = 0.86f) }
 }
 
 /** Both edges climb to the right. The upper one has an ink line, and below the lower one it is ink like the buttons' side. */

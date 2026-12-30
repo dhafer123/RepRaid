@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,8 +69,10 @@ import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.GetReadyHeader
 import com.dhafer.repraid.reps.RepCount
 import com.dhafer.repraid.reps.SetStage
+import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
+import com.dhafer.repraid.ui.rememberEntrance
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
@@ -136,9 +139,19 @@ fun CameraScreen(
         }
         when {
             hasProblem -> CameraProblem()
-            // Covers the camera picture. The camera stays on, so that the next fight starts without a wait.
-            isWon -> VictoryLayer(viewModel, strike.shownFight, hero, onHome)
-            isFighting -> FightLayer(viewModel, strike, hero, tracking, onPanelHeight = { panelHeight = it })
+            isFighting -> {
+                val victory = if (isWon) rememberEntrance() else null
+                // The victory glides in over the beaten boss. Once it is there, nobody sees the fight anymore.
+                if (victory?.isDone != true) {
+                    FightLayer(viewModel, strike, hero, tracking, onPanelHeight = { panelHeight = it })
+                }
+                if (victory != null) {
+                    // Covers the camera picture. The camera stays on, so that the next fight starts without a wait.
+                    CompositionLocalProvider(LocalEntrance provides victory) {
+                        VictoryLayer(viewModel, strike.shownFight, hero, onHome)
+                    }
+                }
+            }
             else -> GetReadyLayer(viewModel, stage, strike.shownFight, tracking, onBack)
         }
         // Also before the fight, because then the player is still close enough to tap.

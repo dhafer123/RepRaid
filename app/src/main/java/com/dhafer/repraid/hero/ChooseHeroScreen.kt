@@ -1,5 +1,8 @@
 package com.dhafer.repraid.hero
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,24 +52,38 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
+import com.dhafer.repraid.ui.ENTRANCE_MS
+import com.dhafer.repraid.ui.Entrance
+import com.dhafer.repraid.ui.From
+import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.SlantedShape
 import com.dhafer.repraid.ui.Sprite
+import com.dhafer.repraid.ui.areAnimationsOff
+import com.dhafer.repraid.ui.glideIn
 import com.dhafer.repraid.ui.slash
 import com.dhafer.repraid.ui.theme.HeroColors
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
+import kotlin.math.min
+import kotlinx.coroutines.launch
 
 /** Asked once, on the first launch. From then on, only the chosen hero appears. */
 @Composable
 fun ChooseHeroScreen(onContinue: (Hero) -> Unit, modifier: Modifier = Modifier) {
     var chosen by rememberSaveable { mutableStateOf(Hero.Male) }
+    val entrance = LocalEntrance.current
+    // A tap on a hero lets the lines behind them glide in again.
+    val taps = remember { Hero.entries.associateWith { Animatable(1f) } }
+    val linesBehind = remember { taps.mapValues { (_, tap) -> Entrance(lines = { tap.value }) } }
+    val scope = rememberCoroutineScope()
+    val animationsOff = areAnimationsOff()
 
     Column(
         modifier
             .fillMaxSize()
-            .drawBehind { twoSides() },
+            .drawBehind { twoSides(entrance, linesBehind) },
     ) {
         Text(
             text = stringResource(R.string.choose_hero_title),
@@ -72,9 +91,10 @@ fun ChooseHeroScreen(onContinue: (Hero) -> Unit, modifier: Modifier = Modifier) 
             style = MaterialTheme.typography.displaySmall,
             modifier = Modifier
                 .fillMaxWidth()
-                .drawBehind { header() }
+                .drawBehind { glideIn(entrance.line(4)) { header() } }
                 .statusBarsPadding()
                 .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 52.dp)
+                .glideIn(entrance, From.Left, order = 1)
                 .semantics { heading() },
         )
         // The background has the blue side on the left in every language, so its hero has to stay there too.
@@ -88,8 +108,19 @@ fun ChooseHeroScreen(onContinue: (Hero) -> Unit, modifier: Modifier = Modifier) 
                     HeroSide(
                         hero = hero,
                         isChosen = hero == chosen,
-                        onClick = { chosen = hero },
-                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            chosen = hero
+                            if (!animationsOff) {
+                                scope.launch {
+                                    val lines = taps.getValue(hero)
+                                    lines.snapTo(0f)
+                                    lines.animateTo(1f, tween(ENTRANCE_MS, easing = LinearEasing))
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .glideIn(entrance, if (hero == Hero.Male) From.Left else From.Right),
                     )
                 }
             }
@@ -102,7 +133,8 @@ fun ChooseHeroScreen(onContinue: (Hero) -> Unit, modifier: Modifier = Modifier) 
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp)
+                .glideIn(entrance, From.Below, order = 2),
         )
     }
 }
@@ -178,7 +210,7 @@ private fun DrawScope.header() {
 }
 
 /** Each hero's colors on their own side, with a leaning ink line in between. */
-private fun DrawScope.twoSides() {
+private fun DrawScope.twoSides(entrance: Entrance, linesBehind: Map<Hero, Entrance>) {
     val top = Offset(size.width * 0.6f, 0f)
     val bottom = Offset(size.width * 0.4f, size.height)
     val right = Path().apply {
@@ -188,15 +220,30 @@ private fun DrawScope.twoSides() {
         lineTo(bottom.x, bottom.y)
         close()
     }
-    side(Hero.Male.colors, down = 0f)
-    clipPath(right) { side(Hero.Female.colors, down = 0.12f) }
-    drawLine(Ink, top, bottom, strokeWidth = 12.dp.toPx())
+    side(Hero.Male.colors, down = 0f, entrance, linesBehind.getValue(Hero.Male), from = 0f, to = top.x)
+    clipPath(right) {
+        val lines = linesBehind.getValue(Hero.Female)
+        side(Hero.Female.colors, down = 0.12f, entrance, lines, from = bottom.x, to = size.width)
+    }
+    glideIn(entrance.line(3)) { drawLine(Ink, top, bottom, strokeWidth = 12.dp.toPx()) }
 }
 
-private fun DrawScope.side(colors: HeroColors, down: Float) {
-    drawRect(colors.base)
-    slash(colors.light, leftTop = 0.3f + down, leftBottom = 0.5f + down)
-    slash(Paper, leftTop = 0.6f + down, leftBottom = 0.74f + down)
+/** The lines come in with the screen, and again after a tap. This side goes [from] the left end [to] the right one. */
+private fun DrawScope.side(
+    colors: HeroColors,
+    down: Float,
+    entrance: Entrance,
+    tapped: Entrance,
+    from: Float,
+    to: Float,
+) {
+    glideIn(entrance.line(0)) { drawRect(colors.base) }
+    glideIn(min(entrance.line(1), tapped.line(0)), from, to) {
+        slash(colors.light, leftTop = 0.3f + down, leftBottom = 0.5f + down)
+    }
+    glideIn(min(entrance.line(2), tapped.line(1)), from, to) {
+        slash(Paper, leftTop = 0.6f + down, leftBottom = 0.74f + down)
+    }
 }
 
 @Preview(widthDp = 384, heightDp = 757)

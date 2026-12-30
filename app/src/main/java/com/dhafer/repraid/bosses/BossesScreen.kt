@@ -2,7 +2,6 @@ package com.dhafer.repraid.bosses
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,10 +46,14 @@ import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.Boss
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
+import com.dhafer.repraid.ui.From
+import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.Sprite
 import com.dhafer.repraid.ui.drawPixelArt
+import com.dhafer.repraid.ui.glideIn
+import com.dhafer.repraid.ui.glidingBackground
 import com.dhafer.repraid.ui.theme.BossRed
 import com.dhafer.repraid.ui.theme.FemaleHeroColors
 import com.dhafer.repraid.ui.theme.Ink
@@ -70,11 +73,13 @@ private val EdgeLine = 10.dp
 fun BossesScreen(bosses: List<ListedBoss>, onFight: (Opponent) -> Unit, modifier: Modifier = Modifier) {
     var chosenId by rememberSaveable { mutableStateOf(bosses.opponent().id) }
     val chosen = bosses.opponent(chosenId)
+    val entrance = LocalEntrance.current
+    val titleColor = LocalHeroColors.current.base
 
     Column(
         modifier
             .fillMaxSize()
-            .background(Ink),
+            .glidingBackground(entrance, LocalHeroColors.current),
     ) {
         // Everything but the button scrolls, because the list can get longer than the screen.
         Column(
@@ -87,20 +92,22 @@ fun BossesScreen(bosses: List<ListedBoss>, onFight: (Opponent) -> Unit, modifier
                 style = MaterialTheme.typography.displaySmall,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(LocalHeroColors.current.base)
+                    .drawBehind { glideIn(entrance.line(3)) { drawRect(titleColor) } }
                     .statusBarsPadding()
                     .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 52.dp)
+                    .glideIn(entrance, From.Left)
                     .semantics { heading() },
             )
             Column(Modifier.selectableGroup()) {
-                for (boss in bosses) {
+                bosses.forEachIndexed { index, boss ->
                     when (boss) {
                         is Opponent -> OpponentBand(
                             opponent = boss,
                             isChosen = boss == chosen,
                             onClick = { chosenId = boss.id },
+                            order = index,
                         )
-                        is LockedBoss -> LockedBand(boss)
+                        is LockedBoss -> LockedBand(boss, order = index)
                     }
                 }
             }
@@ -111,19 +118,28 @@ fun BossesScreen(bosses: List<ListedBoss>, onFight: (Opponent) -> Unit, modifier
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp)
+                .glideIn(entrance, From.Below, order = 2),
         )
     }
 }
 
 @Composable
-private fun OpponentBand(opponent: Opponent, isChosen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun OpponentBand(
+    opponent: Opponent,
+    isChosen: Boolean,
+    onClick: () -> Unit,
+    /** The place in the list. The upper bands glide in first. */
+    order: Int,
+    modifier: Modifier = Modifier,
+) {
+    val entrance = LocalEntrance.current
     val color = if (isChosen) BossRed else Slate
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .drawBehind { climbingBand(color) }
+            .drawBehind { climbingBand(color, entrance.line(4 + order)) }
             // Screen readers say "selected", which others see from the color.
             // No ripple, because it would be a straight box on the leaning band. The color answers the tap.
             .selectable(
@@ -136,7 +152,11 @@ private fun OpponentBand(opponent: Opponent, isChosen: Boolean, onClick: () -> U
             .padding(start = 24.dp, end = 8.dp, bottom = 46.dp),
     ) {
         // Two lines for the name, and the rest of the width for the boss.
-        Column(Modifier.width(128.dp * LocalDensity.current.fontScale)) {
+        Column(
+            Modifier
+                .width(128.dp * LocalDensity.current.fontScale)
+                .glideIn(entrance, From.Left, order),
+        ) {
             OutlinedText(text = stringResource(opponent.name), style = MaterialTheme.typography.headlineLarge)
             Text(
                 text = stringResource(R.string.bosses_ready),
@@ -149,25 +169,31 @@ private fun OpponentBand(opponent: Opponent, isChosen: Boolean, onClick: () -> U
             animation = opponent.sprites.idle,
             modifier = Modifier
                 .weight(1f)
-                .height(212.dp),
+                .height(212.dp)
+                .glideIn(entrance, From.Right, order),
         )
     }
 }
 
 /** Only to look at. */
 @Composable
-private fun LockedBand(boss: LockedBoss, modifier: Modifier = Modifier) {
+private fun LockedBand(boss: LockedBoss, order: Int, modifier: Modifier = Modifier) {
+    val entrance = LocalEntrance.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(20.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .drawBehind { climbingBand(Slate) }
+            .drawBehind { climbingBand(Slate, entrance.line(4 + order)) }
             .semantics(mergeDescendants = true) {} // Read aloud as one: the name, and that it comes later.
             .padding(start = 24.dp, end = 16.dp, bottom = 38.dp),
     ) {
-        Shape(boss.shape, size = 106.dp)
-        Column(Modifier.weight(1f)) {
+        Shape(boss.shape, size = 106.dp, modifier = Modifier.glideIn(entrance, From.Left, order))
+        Column(
+            Modifier
+                .weight(1f)
+                .glideIn(entrance, From.Right, order),
+        ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -209,8 +235,11 @@ private fun Shape(@DrawableRes picture: Int, size: Dp, modifier: Modifier = Modi
     }
 }
 
-/** Both edges climb to the right, over the end of the band above. There is an ink line on top. */
-private fun DrawScope.climbingBand(color: Color) {
+/**
+ * Both edges climb to the right, over the end of the band above. There is an ink line on top.
+ * [progress] is how far the band has glided in.
+ */
+private fun DrawScope.climbingBand(color: Color, progress: Float) = glideIn(progress) {
     climbing(Ink, top = -EdgeLine.toPx())
     climbing(color, top = 0f)
 }
