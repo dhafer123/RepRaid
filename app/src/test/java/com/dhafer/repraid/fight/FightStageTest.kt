@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.reps.Depth
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.FormScore
 import org.junit.Assert.assertEquals
@@ -40,13 +41,16 @@ class FightStageTest {
 
     private var fight by mutableStateOf(Fight(Boss(health = 100)))
 
+    private var depth by mutableStateOf(Depth.Up)
+
     private fun show(exercise: Exercise = Exercise.Squats) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             FightStage(
-                fight = fight,
+                strike = rememberStrike(fight),
                 hero = Hero.Male,
                 exercise = exercise,
+                depth = depth,
                 bossSprites = SnoozeSlimeSprites,
                 modifier = Modifier
                     .requiredWidth(268.dp)
@@ -80,6 +84,28 @@ class FightStageTest {
         show(Exercise.PushUps)
         play(700)
         assertEquals(setOf(R.drawable.hero_male_push_up_1), heroPictures())
+    }
+
+    @Test
+    fun `the hero goes down and up with the player`() {
+        show()
+        depth = Depth.Halfway
+        play(50)
+        assertEquals(setOf(R.drawable.hero_male_squat_2), heroPictures())
+        depth = Depth.Down
+        play(50)
+        assertEquals(setOf(R.drawable.hero_male_squat_3), heroPictures())
+        depth = Depth.Up
+        play(50)
+        assertEquals(1, heroPictures().count { it in Hero.Male.idle.frames })
+    }
+
+    @Test
+    fun `the hero copies push-ups too`() {
+        show(Exercise.PushUps)
+        depth = Depth.Down
+        play(50)
+        assertEquals(setOf(R.drawable.hero_male_push_up_3), heroPictures())
     }
 
     @Test
@@ -153,9 +179,10 @@ class FightStageTest {
     private fun heroPictures(): Set<Int> {
         val stage = draw()
         val idle = Hero.Male.idle
-        val pushUp = Hero.Male.doing(Exercise.PushUps)
-        return (idle.frames.filter { stage.shows(it, left = 48 - idle.feet) } +
-            pushUp.frames.filter { stage.shows(it, left = 48 - pushUp.feet) }).toSet()
+        val copying = Exercise.entries.map { Hero.Male.doing(it) }
+        return (listOf(idle) + copying).flatMap { animation ->
+            animation.frames.filter { stage.shows(it, left = 48 - animation.feet) }
+        }.toSet()
     }
 
     /** Whether this picture stands here. A few pixels may be hidden, because the fighters touch. */

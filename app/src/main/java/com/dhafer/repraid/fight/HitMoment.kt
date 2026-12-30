@@ -19,13 +19,16 @@ data class HitMoment(
 )
 
 /** When things happen after a rep, in milliseconds. The hero runs there with the first 3 frames of the attack. */
-private const val PUNCH_MS = 3 * ATTACK_STEP_MS
+const val PUNCH_MS = 3 * ATTACK_STEP_MS
 private const val FLASH_END_MS = PUNCH_MS + 110
 private const val PUNCH_END_MS = FLASH_END_MS + 360
 private const val HOME_MS = PUNCH_END_MS + 100
 
-/** From here on, everything rests again. */
+/** From here on, both fighters rest again. */
 const val HIT_END_MS = 1_030
+
+/** The damage stays a bit longer, so it can be read from 2 meters away. Then everything is over. */
+const val DAMAGE_END_MS = 1_800
 
 /** Where the boss is thrown in a critical hit: back during the flash, then shaking. */
 private val CriticalPushes = listOf(13, 4, 9, 0)

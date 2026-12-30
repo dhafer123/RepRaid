@@ -12,6 +12,7 @@ import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FrameRate
 import com.dhafer.repraid.record.WorkoutRecorder
+import com.dhafer.repraid.reps.Depth
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.FormScore
 import com.dhafer.repraid.reps.SetStage
@@ -44,7 +45,7 @@ sealed interface Tracking {
 
 /**
  * Runs the front camera, hands its picture to the screen and finds the player's body in it.
- * Once the player is in position it counts down, and then it counts and scores reps.
+ * Once the player is in position it counts down, and then each rep is counted, scored and hits the boss.
  * [recorder] saves what was found. Without one, nothing can be recorded.
  */
 class CameraViewModel(
@@ -69,36 +70,43 @@ class CameraViewModel(
     private val _tracking = MutableStateFlow<Tracking>(Tracking.Starting)
     val tracking: StateFlow<Tracking> = _tracking.asStateFlow()
 
-    // Only the body tracking uses these three, because they aren't made for two threads at once.
+    // Only the body tracking uses these two, because they aren't made for two threads at once.
     private var countdown = StartCountdown(exercise)
     private var meter = exercise.newMeter()
-    private var repsBeforeStart = 0
 
-    private val newSetAsked = AtomicBoolean(false)
+    private val newFightAsked = AtomicBoolean(false)
 
     private val _stage = MutableStateFlow(countdown.stage)
 
-    /** Getting in position, the countdown, or the set itself. Once started, only a new set goes back. */
+    /**
+     * Getting in position, the countdown, or the fight itself. When the player is away for a few seconds, it goes
+     * back to getting in position. That pauses the fight: [reps] and [fight] stay the same until it goes on.
+     */
     val stage: StateFlow<SetStage> = _stage.asStateFlow()
 
     private val _reps = MutableStateFlow(0)
 
-    /** The reps in this set. Turning the screen or leaving the app for a moment keeps them. */
+    /** The reps in this fight. Turning the screen, leaving the app or taking a break keeps them. */
     val reps: StateFlow<Int> = _reps.asStateFlow()
 
     private val _form = MutableStateFlow<FormScore?>(null)
 
-    /** The score of the newest rep in this set, null before the first one. */
+    /** The score of the newest rep in this fight, null before the first one. */
     val form: StateFlow<FormScore?> = _form.asStateFlow()
 
     private val _fight = MutableStateFlow(Fight(SnoozeSlime))
 
-    /** The fight against the boss. Each rep of this set hits once, and a new set is a new fight. */
+    /** The fight against the boss. Each rep hits once. After winning, nothing counts anymore. */
     val fight: StateFlow<Fight> = _fight.asStateFlow()
 
+    private val _depth = MutableStateFlow(Depth.Up)
+
+    /** How far down the player is, so the hero can copy them. Always up while the fight is paused. */
+    val depth: StateFlow<Depth> = _depth.asStateFlow()
+
     /** Back to getting in position, starting with the next picture. After the countdown it counts from 0. */
-    fun startNewSet() {
-        newSetAsked.set(true)
+    fun startNewFight() {
+        newFightAsked.set(true)
     }
 
     /** The recording goes on when the screen is turned, and ends together with this view model. */
@@ -148,29 +156,34 @@ class CameraViewModel(
     }
 
     private fun countReps(timeMs: Long, body: Body?) {
-        if (newSetAsked.getAndSet(false)) {
+        if (newFightAsked.getAndSet(false)) {
             countdown = StartCountdown(exercise)
-            meter = exercise.newMeter()
+            _reps.value = 0
+            _form.value = null
+            _fight.value = Fight(SnoozeSlime)
         }
+        if (_fight.value.isWon) { // The winner may walk up to the phone, without pausing or counting anything.
+            _depth.value = Depth.Up
+            return
+        }
+
         val stage = countdown.add(timeMs, body)
         // Getting ready, the player may have been closer to the phone. A new meter doesn't know about that.
         if (stage is SetStage.Countdown && _stage.value is SetStage.GetInPosition) meter = exercise.newMeter()
         // The meter already watches during the countdown. That way it knows the player is up,
         // and doesn't miss the first rep of somebody who goes down exactly at the start.
+        val countBefore = meter.count
         val rep = meter.add(timeMs, body)
-        if (stage != SetStage.Started) {
-            repsBeforeStart = meter.count
-            _form.value = null
-            _fight.value = Fight(SnoozeSlime)
-        } else {
+        if (stage == SetStage.Started) {
             if (_stage.value != SetStage.Started) meter.rememberStart()
+            _reps.value += meter.count - countBefore
             if (rep != null) {
                 val score = rep.score()
                 _form.value = score
                 _fight.value = _fight.value.hit(score)
             }
         }
-        _reps.value = meter.count - repsBeforeStart
+        _depth.value = if (stage == SetStage.Started) meter.depth else Depth.Up
         _stage.value = stage
     }
 

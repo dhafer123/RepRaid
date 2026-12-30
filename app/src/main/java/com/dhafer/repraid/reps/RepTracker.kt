@@ -22,6 +22,10 @@ class RepTracker<T : Any>(private val counter: RepCounter, private val bottomRan
 
     val count: Int get() = counter.count
 
+    /** The newest smooth height, null before there is one. While the player can't be seen, it stays the same. */
+    var height: Float? = null
+        private set
+
     /** The last 3 pictures, to smooth the height. */
     private val newest = ArrayDeque<Moment<T>>()
 
@@ -52,6 +56,7 @@ class RepTracker<T : Any>(private val counter: RepCounter, private val bottomRan
         if (newest.size < 3) return
         // The middle one of 3 heights. That way one wrong picture can't turn a shallow rep into a deep one.
         val height = newest.map { it.height }.sorted()[1]
+        this.height = height
         val middle = newest[1]
         newest.removeFirst()
         val smooth = Moment(middle.timeMs, height, middle.posture)
@@ -74,6 +79,16 @@ class RepTracker<T : Any>(private val counter: RepCounter, private val bottomRan
             atBottom = bottom.mapNotNull { it.posture },
             goingDownMs = bottom.first().timeMs - start.timeMs,
         )
+    }
+
+    /** How far down the player is, for the hero who copies them. */
+    fun depth(halfwayAt: Float, downAt: Float): Depth {
+        val height = height
+        return when {
+            height == null || height > halfwayAt -> Depth.Up
+            height > downAt -> Depth.Halfway
+            else -> Depth.Down
+        }
     }
 
     private companion object {

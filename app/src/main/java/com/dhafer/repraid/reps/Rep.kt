@@ -8,6 +8,9 @@ import com.dhafer.repraid.pose.viewProblem
 /** What the player does in a set. */
 enum class Exercise { Squats, PushUps }
 
+/** How far down the player is. The hero in the fight copies it. */
+enum class Depth { Up, Halfway, Down }
+
 /** How one finished rep was done. */
 sealed interface Rep
 
@@ -15,6 +18,9 @@ sealed interface Rep
 interface RepMeter {
     /** All reps so far. */
     val count: Int
+
+    /** Where the player is right now. When they can't be seen, this is where they were last. */
+    val depth: Depth
 
     /**
      * Takes the last seconds as the position in which this player starts. Call it when the countdown is over.
@@ -35,4 +41,13 @@ fun Exercise.newMeter(): RepMeter = when (this) {
 fun Exercise.problemWith(body: Body?): ViewProblem? = when (this) {
     Exercise.Squats -> body.viewProblem
     Exercise.PushUps -> body.pushUpProblem
+}
+
+/**
+ * Whether the player is there, as far as this exercise needs to know. This asks for less than [problemWith],
+ * because during a set a foot may be out of the picture, and between push-ups the player may rest on the knees.
+ */
+fun Exercise.canSee(body: Body?): Boolean = when (this) {
+    Exercise.Squats -> body?.legSeen == true
+    Exercise.PushUps -> body?.armSeen == true
 }

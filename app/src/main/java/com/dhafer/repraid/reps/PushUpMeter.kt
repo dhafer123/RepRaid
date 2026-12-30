@@ -23,6 +23,9 @@ class PushUpMeter : RepMeter {
 
     override val count: Int get() = tracker.count
 
+    /** Down is about where a push-up is deep enough for a good score, so the hero shows when to go lower. */
+    override val depth: Depth get() = tracker.depth(halfwayAt = 85f, downAt = 62f)
+
     override fun add(timeMs: Long, body: Body?): PushUp? {
         val height = body?.takeIf { it.inPushUpPosition }?.shoulderHeight
         val movement = tracker.add(

@@ -120,10 +120,50 @@ class StartCountdownTest {
     }
 
     @Test
-    fun `walking away after the start changes nothing`() {
+    fun `walking away after the start pauses, and coming back starts from 3`() {
         show(inView, forMs = 4_000)
-        show(null, forMs = 10_000)
+        assertEquals(emptyList<SetStage>(), show(null, forMs = 2_900))
+        assertEquals(listOf(GetInPosition(ViewProblem.Nobody)), show(null, forMs = 10_000))
+        assertEquals(listOf(Countdown(3), Countdown(2), Countdown(1), Started), show(inView, forMs = 4_000))
+    }
+
+    @Test
+    fun `being gone for a moment after the start changes nothing`() {
+        show(inView, forMs = 4_000)
+        repeat(10) {
+            assertEquals(emptyList<SetStage>(), show(null, forMs = 2_500))
+            assertEquals(emptyList<SetStage>(), show(inView, forMs = 500))
+        }
+    }
+
+    @Test
+    fun `a foot out of the picture stops the start, but not a set`() {
+        show(inView, forMs = 4_000)
+        assertEquals(emptyList<SetStage>(), show(tooClose, forMs = 10_000))
+    }
+
+    @Test
+    fun `leaving the app during a set pauses it`() {
+        show(inView, forMs = 4_000)
+        timeMs += 5_000
+        show(inView, forMs = 50)
+        assertTrue(countdown.stage is GetInPosition)
+        assertEquals(listOf(Countdown(3), Countdown(2), Countdown(1), Started), show(inView, forMs = 4_000))
+    }
+
+    @Test
+    fun `resting on the knees doesn't pause push-ups, and leaving does`() {
+        val countdown = StartCountdown(Exercise.PushUps)
+        var time = 0L
+        fun showFor(body: Body?, ms: Long) = repeat((ms / 50).toInt()) {
+            countdown.add(time, body)
+            time += 50
+        }
+        showFor(pushUpBody(), ms = 4_000)
+        showFor(pushUpBody(hips = 85f), ms = 20_000)
         assertEquals(Started, countdown.stage)
+        showFor(null, ms = 3_100)
+        assertEquals(GetInPosition(ViewProblem.Nobody), countdown.stage)
     }
 
     @Test

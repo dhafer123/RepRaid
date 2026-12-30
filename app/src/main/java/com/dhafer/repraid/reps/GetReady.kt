@@ -40,11 +40,20 @@ import com.dhafer.repraid.ui.theme.Muted
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
-/** Tells the player how to get ready for the [exercise], in words that can be read from 2 meters away. */
+/**
+ * Tells the player how to get ready for the [exercise], in words that can be read from 2 meters away.
+ * With [isPaused], they have been here before, and their fight is waiting for them.
+ */
 @Composable
-fun GetReadyHeader(stage: SetStage, exercise: Exercise, modifier: Modifier = Modifier) {
+fun GetReadyHeader(
+    stage: SetStage,
+    exercise: Exercise,
+    modifier: Modifier = Modifier,
+    isPaused: Boolean = false,
+) {
     val (title, detail) = when (stage) {
-        is SetStage.GetInPosition -> R.string.position_title to stage.problem.advice(exercise)
+        is SetStage.GetInPosition ->
+            (if (isPaused) R.string.fight_paused else R.string.position_title) to stage.problem.advice(exercise)
         is SetStage.Countdown -> R.string.position_found_title to when (exercise) {
             Exercise.Squats -> R.string.position_found
             Exercise.PushUps -> R.string.push_up_found

@@ -14,7 +14,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
 import com.dhafer.repraid.ui.OutlinedText
-import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.asTextSize
 import com.dhafer.repraid.ui.theme.BossRed
 import com.dhafer.repraid.ui.theme.Critical
@@ -24,15 +23,15 @@ import com.dhafer.repraid.ui.theme.RepRaidTheme
 
 /**
  * How many reps the player did, big enough to read from 2 meters away.
- * [form] is the score of the last one, with a tip when it could be better.
+ * [form] is the score of the last one, with a tip when it could be better. [extra] goes below the score.
  */
 @Composable
 fun RepCount(
     exercise: Exercise,
     count: Int,
     form: FormScore?,
-    onNewSet: () -> Unit,
     modifier: Modifier = Modifier,
+    extra: @Composable () -> Unit = {},
 ) {
     Column(modifier) {
         form?.tip?.let { tip ->
@@ -48,13 +47,13 @@ fun RepCount(
                 style = MaterialTheme.typography.displaySmall,
             )
         }
-        CountAndScore(exercise, count, form?.points, onNewSet)
+        CountAndScore(exercise, count, form?.points, extra)
     }
 }
 
 @Composable
-private fun CountAndScore(exercise: Exercise, count: Int, score: Int?, onNewSet: () -> Unit) {
-    // Three digits need smaller letters to leave room for the button.
+private fun CountAndScore(exercise: Exercise, count: Int, score: Int?, extra: @Composable () -> Unit) {
+    // Three digits need smaller letters to leave room for the words.
     val numberSize = (if (count < 100) 170.dp else 125.dp).asTextSize()
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -86,7 +85,7 @@ private fun CountAndScore(exercise: Exercise, count: Int, score: Int?, onNewSet:
                     color = scoreColor(score),
                 )
             }
-            SlantedButton(text = stringResource(R.string.new_set), onClick = onNewSet)
+            extra()
         }
     }
 }
@@ -101,17 +100,17 @@ private fun scoreColor(score: Int) = when {
 @Preview(widthDp = 384)
 @Composable
 private fun RepCountPreview() {
-    RepRaidTheme { RepCount(Exercise.Squats, count = 12, form = FormScore(98, tip = null), onNewSet = {}) }
+    RepRaidTheme { RepCount(Exercise.Squats, count = 12, form = FormScore(98, tip = null)) }
 }
 
 @Preview(widthDp = 384)
 @Composable
 private fun RepCountTipPreview() {
-    RepRaidTheme { RepCount(Exercise.PushUps, count = 12, form = FormScore(80, FormTip.StraightBody), onNewSet = {}) }
+    RepRaidTheme { RepCount(Exercise.PushUps, count = 12, form = FormScore(80, FormTip.StraightBody)) }
 }
 
 @Preview(widthDp = 360, fontScale = 1.5f)
 @Composable
 private fun RepCountLongPreview() {
-    RepRaidTheme { RepCount(Exercise.PushUps, count = 100, form = FormScore(58, FormTip.GoLower), onNewSet = {}) }
+    RepRaidTheme { RepCount(Exercise.PushUps, count = 100, form = FormScore(58, FormTip.GoLower)) }
 }

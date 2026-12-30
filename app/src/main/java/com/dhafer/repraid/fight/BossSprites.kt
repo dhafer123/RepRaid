@@ -1,11 +1,13 @@
 package com.dhafer.repraid.fight
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.dhafer.repraid.R
 import com.dhafer.repraid.ui.SpriteAnimation
 
-/** What a boss looks like. All its pictures have one size, with the feet in the same place. */
+/** What a boss is called and looks like. All its pictures have one size, with the feet in the same place. */
 class BossSprites(
+    @param:StringRes val name: Int,
     val idle: SpriteAnimation,
     /** Almost beaten. */
     val tired: SpriteAnimation,
@@ -17,6 +19,7 @@ class BossSprites(
 private const val SLIME_FEET = 77
 
 val SnoozeSlimeSprites = BossSprites(
+    name = R.string.boss_snooze_slime,
     idle = SpriteAnimation(
         frames = listOf(
             R.drawable.boss_snooze_slime_idle_1,

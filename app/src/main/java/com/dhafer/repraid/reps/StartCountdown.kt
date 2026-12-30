@@ -19,6 +19,7 @@ sealed interface SetStage {
  * Waits until the player is in position for the [exercise], then counts down from 3.
  * For squats, that is standing with the whole body in view. For push-ups, it is lying on straight arms.
  * Leaving the position stops the countdown, and coming back starts it from 3 again.
+ * A set that has started stops when the player is gone for a few seconds, and then all of this happens again.
  * It uses the times of the pictures instead of a clock, so tests can replay a recording.
  */
 class StartCountdown(private val exercise: Exercise = Exercise.Squats) {
@@ -27,6 +28,9 @@ class StartCountdown(private val exercise: Exercise = Exercise.Squats) {
         private set
 
     private var lastPictureMs: Long? = null
+
+    /** When the player was last seen during a set. */
+    private var lastSeenMs = 0L
 
     /** Since when the player has been in position, and since when they haven't. */
     private var inViewSinceMs: Long? = null
@@ -38,7 +42,15 @@ class StartCountdown(private val exercise: Exercise = Exercise.Squats) {
 
     /** Adds the [body] in the picture taken at [timeMs], null when there is nobody. Returns the stage. */
     fun add(timeMs: Long, body: Body?): SetStage {
-        if (stage == SetStage.Started) return stage
+        if (stage == SetStage.Started) {
+            // Also true after a while without any pictures, for example outside the app.
+            val isAway = timeMs - lastSeenMs >= AWAY_MS
+            if (exercise.canSee(body)) lastSeenMs = timeMs
+            if (!isAway) return stage
+            stage = SetStage.GetInPosition(exercise.problemWith(body) ?: ViewProblem.Nobody)
+            inViewSinceMs = null
+            outOfViewSinceMs = null
+        }
 
         val lastPicture = lastPictureMs
         // Without pictures for a while, for example outside the app, nobody knows where the player was.
@@ -62,6 +74,7 @@ class StartCountdown(private val exercise: Exercise = Exercise.Squats) {
         }
 
         stage = nextStage(timeMs, newProblem)
+        if (stage == SetStage.Started) lastSeenMs = timeMs
         return stage
     }
 
@@ -89,6 +102,9 @@ class StartCountdown(private val exercise: Exercise = Exercise.Squats) {
 
         /** Out of view for this long, the player has really left. */
         const val LEFT_MS = 300L
+
+        /** Not seen for this long during a set, the player took a break. Shorter than that, the model just missed them. */
+        const val AWAY_MS = 3_000L
 
         const val PROBLEM_MS = 300L
         const val GAP_MS = 1_000L

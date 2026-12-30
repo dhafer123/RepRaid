@@ -68,7 +68,26 @@
     <string name="tip_chest_up">Keep your chest up</string>
     <string name="tip_straight_body">Keep your body straight</string>
     <string name="tip_slow_down">Go down slower</string>
-    <string name="new_set">New set</string>
+
+    <string name="boss_snooze_slime">Snooze Slime</string>
+    <!-- What the boss has left, out of what it started with. -->
+    <string name="boss_health">%1$d / %2$d</string>
+    <string name="damage">−%1$d</string>
+    <string name="hit_critical">Critical</string>
+    <string name="hit_weak">Weak</string>
+    <!-- Clean reps in a row, and how much harder they hit. -->
+    <string name="combo">x%1$d combo +%2$d%%</string>
+    <string name="fight_paused">Fight paused</string>
+    <string name="victory_title">Victory!</string>
+    <plurals name="victory_squats">
+        <item quantity="one">You beat %2$s with %1$d squat.</item>
+        <item quantity="other">You beat %2$s with %1$d squats.</item>
+    </plurals>
+    <plurals name="victory_push_ups">
+        <item quantity="one">You beat %2$s with %1$d push-up.</item>
+        <item quantity="other">You beat %2$s with %1$d push-ups.</item>
+    </plurals>
+    <string name="fight_again">Fight again</string>
 
     <string name="record_start">Record</string>
     <string name="record_stop">Stop</string>

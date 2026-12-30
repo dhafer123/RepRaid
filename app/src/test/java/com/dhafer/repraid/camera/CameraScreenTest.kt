@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -132,7 +133,7 @@ class CameraScreenTest {
     }
 
     @Test
-    fun `the screen counts down, shows the squats and their score, and a new set starts over`() {
+    fun `the screen counts down, and shows the squats and their score`() {
         // Standing for the countdown, down for half a second, and standing again.
         tracker.bodyIn = { timeMs ->
             when (timeMs) {
@@ -147,7 +148,7 @@ class CameraScreenTest {
         for (timeMs in 0L..1_000L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("3"))
         compose.onNodeWithText("Got you. Hold still.").assertIsDisplayed()
-        compose.onNodeWithText("New set").assertDoesNotExist()
+        compose.onNodeWithText("Snooze Slime").assertDoesNotExist()
 
         for (timeMs in 1_050L..3_900L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("0"))
@@ -165,11 +166,57 @@ class CameraScreenTest {
         compose.waitUntilExactlyOneExists(hasText("2"))
         compose.onNodeWithText("Form 20").assertIsDisplayed()
         compose.onNodeWithText("Go lower").assertIsDisplayed()
+    }
 
-        compose.onNodeWithText("New set").performClick()
-        takeAndTrack(6_550)
+    /** Stands until 3,900 ms, and then does a deep squat every second. */
+    private val squatEverySecond = { timeMs: Long ->
+        if (timeMs >= 4_000 && timeMs % 1_000 < 500) bodyWithKnees(60f, 60f) else bodyWithKnees(155f, 155f)
+    }
+
+    @Test
+    fun `a fight can be won and started again`() {
+        tracker.bodyIn = squatEverySecond
+        showScreen()
+        compose.waitForIdle()
+
+        for (timeMs in 0L..3_900L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("500 / 500"))
+        compose.onNodeWithText("Snooze Slime").assertIsDisplayed()
+        compose.onNodeWithText("combo", substring = true).assertDoesNotExist()
+
+        for (timeMs in 3_950L..5_000L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("478 / 500"))
+        compose.onNodeWithText("combo", substring = true).assertDoesNotExist() // One isn't a combo yet.
+
+        for (timeMs in 5_050L..7_900L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("x4 combo +40%"))
+        compose.onNodeWithText("400 / 500").assertIsDisplayed()
+
+        for (timeMs in 7_950L..21_900L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("Victory!"))
+        compose.onNodeWithText("0 / 500").assertIsDisplayed()
+        compose.onNodeWithText("You beat Snooze Slime with 18 squats.").assertIsDisplayed()
+        compose.onNodeWithText("Back to set up").performScrollTo().performClick()
+        assertTrue(wentBack)
+
+        compose.onNodeWithText("Fight again").performScrollTo().performClick()
+        takeAndTrack(21_950)
         compose.waitUntilExactlyOneExists(hasText("Get in position"))
-        compose.onNodeWithText("New set").assertDoesNotExist()
+        compose.onNodeWithText("Victory!").assertDoesNotExist()
+        compose.onNodeWithText("0 / 500").assertDoesNotExist()
+    }
+
+    @Test
+    fun `leaving pauses the fight and shows what is kept`() {
+        tracker.bodyIn = { timeMs -> if (timeMs in 5_000..15_000) null else squatEverySecond(timeMs) }
+        showScreen()
+        compose.waitForIdle()
+        for (timeMs in 0L..8_000L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("Fight paused"))
+        compose.onNodeWithText("478 / 500").assertIsDisplayed()
+        compose.onNodeWithText("1").assertIsDisplayed()
+        compose.onNodeWithText("Stand about 2 meters away.").assertIsDisplayed()
+        compose.onNodeWithText("Back to set up").assertIsDisplayed()
     }
 
     @Test

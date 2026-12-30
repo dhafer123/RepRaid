@@ -25,6 +25,9 @@ class SquatMeter : RepMeter {
 
     override val count: Int get() = tracker.count
 
+    /** Down is about where a squat is deep enough for a good score, so the hero shows when to go lower. */
+    override val depth: Depth get() = tracker.depth(halfwayAt = 135f, downAt = 90f)
+
     /** The upper body of this player, standing upright in front of this phone. */
     private var upright: Direction? = null
 

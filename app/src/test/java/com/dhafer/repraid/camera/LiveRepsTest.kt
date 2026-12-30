@@ -16,6 +16,7 @@ import com.dhafer.repraid.pose.pushUpBody
 import com.dhafer.repraid.pose.standingBody
 import com.dhafer.repraid.pose.with
 import com.dhafer.repraid.record.readWorkout
+import com.dhafer.repraid.reps.Depth
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.FormTip
 import com.dhafer.repraid.reps.SetStage
@@ -26,6 +27,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,7 +75,7 @@ class LiveRepsTest {
         val sets = mapOf(
             "workout-2026-12-29-204706.csv" to 10,
             "workout-2026-12-29-204803.csv" to 7,
-            "workout-2026-12-29-205429.csv" to 19,
+            "workout-2026-12-29-205429.csv" to 18, // 19 squats, but the 18th beats the boss.
         )
         val counted = sets.mapValues { (name, _) ->
             var count = -1
@@ -108,7 +110,7 @@ class LiveRepsTest {
     }
 
     @Test
-    fun `the score is for the newest squat, and a new set clears it`() = runTest(UnconfinedTestDispatcher()) {
+    fun `the score is for the newest squat, and a new fight clears it`() = runTest(UnconfinedTestDispatcher()) {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val viewModel = newViewModel()
         backgroundScope.launch { viewModel.runCamera(owner) }
@@ -126,13 +128,13 @@ class LiveRepsTest {
         assertEquals(90, viewModel.form.value?.points) // Deep and upright, but it was a drop.
         assertNull(viewModel.form.value?.tip)
 
-        viewModel.startNewSet()
+        viewModel.startNewFight()
         hold(155f)
         assertNull(viewModel.form.value)
     }
 
     @Test
-    fun `each rep hits the boss, and a new set is a new fight`() = runTest(UnconfinedTestDispatcher()) {
+    fun `each rep hits the boss, and a new fight starts with full health`() = runTest(UnconfinedTestDispatcher()) {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val viewModel = newViewModel()
         backgroundScope.launch { viewModel.runCamera(owner) }
@@ -149,7 +151,7 @@ class LiveRepsTest {
         assertEquals(Hit(5, HitStrength.Weak), viewModel.fight.value.lastHit)
         assertEquals(500 - 22 - 5, viewModel.fight.value.bossHealth)
 
-        viewModel.startNewSet()
+        viewModel.startNewFight()
         hold(155f)
         assertEquals(Fight(SnoozeSlime), viewModel.fight.value)
     }
@@ -179,7 +181,7 @@ class LiveRepsTest {
         assertEquals(2, viewModel.reps.value)
         assertEquals(FormTip.GoLower, viewModel.form.value?.tip)
 
-        viewModel.startNewSet()
+        viewModel.startNewFight()
         holdPushUp(1f, forMs = 50)
         assertEquals(0, viewModel.reps.value)
         assertTrue(viewModel.stage.value is SetStage.GetInPosition)
@@ -250,7 +252,7 @@ class LiveRepsTest {
     }
 
     @Test
-    fun `a new set starts from 0`() = runTest(UnconfinedTestDispatcher()) {
+    fun `a new fight starts from 0`() = runTest(UnconfinedTestDispatcher()) {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val viewModel = newViewModel()
         backgroundScope.launch { viewModel.runCamera(owner) }
@@ -258,7 +260,7 @@ class LiveRepsTest {
         repeat(3) { squat() }
         assertEquals(3, viewModel.reps.value)
 
-        viewModel.startNewSet()
+        viewModel.startNewFight()
         hold(155f)
         assertEquals(0, viewModel.reps.value)
         getReady()
@@ -267,21 +269,21 @@ class LiveRepsTest {
     }
 
     @Test
-    fun `a new set asked for halfway down doesn't count that squat`() = runTest(UnconfinedTestDispatcher()) {
+    fun `a new fight asked for halfway down doesn't count that squat`() = runTest(UnconfinedTestDispatcher()) {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val viewModel = newViewModel()
         backgroundScope.launch { viewModel.runCamera(owner) }
         getReady()
         hold(60f)
 
-        viewModel.startNewSet() // Bending down to the phone to tap the button.
+        viewModel.startNewFight() // Bending down to the phone to tap the button.
         hold(60f)
         getReady()
         assertEquals(0, viewModel.reps.value)
     }
 
     @Test
-    fun `leaving the screen and coming back keeps the number`() = runTest(UnconfinedTestDispatcher()) {
+    fun `leaving the screen pauses the fight, and it goes on after a countdown`() = runTest(UnconfinedTestDispatcher()) {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val viewModel = newViewModel()
         val screen = launch { viewModel.runCamera(owner) }
@@ -289,13 +291,115 @@ class LiveRepsTest {
         repeat(2) { squat() }
         hold(60f)
         screen.cancelAndJoin()
+        val fight = viewModel.fight.value
 
         timeMs += 5_000
         backgroundScope.launch { viewModel.runCamera(owner) }
         hold(155f)
+        assertTrue(viewModel.stage.value is SetStage.GetInPosition)
+        getReady()
+        assertEquals(SetStage.Started, viewModel.stage.value)
         assertEquals(2, viewModel.reps.value) // The half squat is forgotten.
+        assertEquals(fight, viewModel.fight.value)
         squat()
         assertEquals(3, viewModel.reps.value)
+    }
+
+    @Test
+    fun `turning the phone doesn't pause the fight`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        val screen = launch { viewModel.runCamera(owner) }
+        getReady()
+        squat()
+        screen.cancelAndJoin()
+
+        timeMs += 1_500 // The camera starts again.
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        hold(155f)
+        assertEquals(SetStage.Started, viewModel.stage.value)
+        squat()
+        assertEquals(2, viewModel.reps.value)
+    }
+
+    @Test
+    fun `leaving the view pauses the fight and keeps everything`() = runTest(UnconfinedTestDispatcher()) {
+        var isAway = false
+        tracker.bodyIn = { if (isAway) null else bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        getReady()
+        repeat(3) { squat() }
+        val fight = viewModel.fight.value
+        assertEquals(500 - 22 - 24 - 26, fight.bossHealth)
+
+        isAway = true
+        hold(155f, forMs = 2_500)
+        assertEquals(SetStage.Started, viewModel.stage.value)
+        hold(155f, forMs = 60_000)
+        assertEquals(SetStage.GetInPosition(ViewProblem.Nobody), viewModel.stage.value)
+
+        isAway = false
+        hold(155f, forMs = 1_000)
+        assertEquals(SetStage.Countdown(3), viewModel.stage.value)
+        squat() // Too early, like at the first start.
+        getReady()
+        assertEquals(3, viewModel.reps.value)
+        assertEquals(fight, viewModel.fight.value)
+
+        squat() // The combo goes on too.
+        assertEquals(4, viewModel.reps.value)
+        assertEquals(Hit(28, HitStrength.Critical), viewModel.fight.value.lastHit)
+    }
+
+    @Test
+    fun `a whole fight, from the start to the victory and into the next one`() = runTest(UnconfinedTestDispatcher()) {
+        var isAway = false
+        tracker.bodyIn = { if (isAway) null else bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        getReady()
+        repeat(17) { squat() }
+        assertFalse(viewModel.fight.value.isWon)
+        squat()
+        assertTrue(viewModel.fight.value.isWon)
+        assertEquals(Depth.Up, viewModel.depth.value)
+
+        // The winner does one more, and then walks to the phone. The result stays on the screen.
+        squat()
+        isAway = true
+        hold(155f, forMs = 10_000)
+        assertEquals(SetStage.Started, viewModel.stage.value)
+        assertEquals(18, viewModel.reps.value)
+
+        viewModel.startNewFight()
+        hold(155f, forMs = 50)
+        assertEquals(0, viewModel.reps.value)
+        assertNull(viewModel.form.value)
+        assertEquals(Fight(SnoozeSlime), viewModel.fight.value)
+        isAway = false
+        getReady()
+        squat()
+        assertEquals(1, viewModel.reps.value)
+        assertEquals(478, viewModel.fight.value.bossHealth)
+    }
+
+    @Test
+    fun `the hero gets the player's depth, but only during the fight`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        hold(155f)
+        hold(60f)
+        assertEquals(Depth.Up, viewModel.depth.value)
+        getReady()
+
+        hold(120f, forMs = 200)
+        assertEquals(Depth.Halfway, viewModel.depth.value)
+        hold(60f, forMs = 200)
+        assertEquals(Depth.Down, viewModel.depth.value)
+        hold(155f, forMs = 200)
+        assertEquals(Depth.Up, viewModel.depth.value)
     }
 
     @Test
@@ -327,13 +431,13 @@ class LiveRepsTest {
     }
 
     @Test
-    fun `a new set waits for the player again`() = runTest(UnconfinedTestDispatcher()) {
+    fun `a new fight waits for the player again`() = runTest(UnconfinedTestDispatcher()) {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val viewModel = newViewModel()
         backgroundScope.launch { viewModel.runCamera(owner) }
         getReady()
 
-        viewModel.startNewSet()
+        viewModel.startNewFight()
         hold(155f, forMs = 50)
         assertTrue(viewModel.stage.value is SetStage.GetInPosition)
         getReady()
