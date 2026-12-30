@@ -42,6 +42,10 @@ class FakeBodyTracker : BodyTracker {
     @Volatile
     var somebodyInView = false
 
+    /** Who is in the picture taken at a time. Set it to play a workout. */
+    @Volatile
+    var bodyIn: (timeMs: Long) -> Body? = { timeMs -> if (somebodyInView) bodyAt(timeMs) else null }
+
     @Volatile
     var broken = false
 
@@ -56,7 +60,7 @@ class FakeBodyTracker : BodyTracker {
         seen += frame.timeMs
         check(!isClosed) { "Used after it was closed" }
         if (broken) throw MediaPipeException(MediaPipeException.StatusCode.INTERNAL, "broken")
-        return if (somebodyInView) bodyAt(frame.timeMs) else null
+        return bodyIn(frame.timeMs)
     }
 
     override fun close() {

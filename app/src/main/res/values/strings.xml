@@ -21,6 +21,12 @@
     <string name="tracking_nobody">Nobody in view, %1$d per second</string>
     <string name="tracking_failed">Body tracking stopped working</string>
 
+    <plurals name="squats">
+        <item quantity="one">squat</item>
+        <item quantity="other">squats</item>
+    </plurals>
+    <string name="new_set">New set</string>
+
     <string name="record_start">Record</string>
     <string name="record_stop">Stop</string>
     <string name="record_ready">Saves your body points, never video</string>

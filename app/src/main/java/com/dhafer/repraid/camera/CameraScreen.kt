@@ -32,6 +32,7 @@ import com.dhafer.repraid.pose.MediaPipeBodyTracker
 import com.dhafer.repraid.pose.Skeleton
 import com.dhafer.repraid.record.RecorderPanel
 import com.dhafer.repraid.record.WorkoutRecorder
+import com.dhafer.repraid.reps.SquatCount
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
@@ -47,6 +48,7 @@ fun CameraScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
     val tracking by viewModel.tracking.collectAsStateWithLifecycle()
+    val squats by viewModel.squats.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
 
     // Starts with this screen, and is cancelled when the screen goes away.
@@ -71,24 +73,31 @@ fun CameraScreen(
             CameraProblem()
         } else {
             (tracking as? Tracking.Running)?.body?.let { body -> Skeleton(body) }
-            TrackingLabel(
-                tracking = tracking,
+            Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .safeDrawingPadding()
                     .padding(top = 12.dp),
-            )
-            viewModel.recorder?.let { recorder ->
-                RecorderPanel(
-                    recorder = recorder,
-                    canStart = tracking is Tracking.Running,
-                    onStart = viewModel::startRecording,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .safeDrawingPadding()
-                        .padding(bottom = 24.dp),
-                )
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                TrackingLabel(tracking)
+                viewModel.recorder?.let { recorder ->
+                    RecorderPanel(
+                        recorder = recorder,
+                        canStart = tracking is Tracking.Running,
+                        onStart = viewModel::startRecording,
+                    )
+                }
             }
+            SquatCount(
+                count = squats,
+                onNewSet = viewModel::startNewSet,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .safeDrawingPadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
         }
     }
 }

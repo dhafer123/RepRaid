@@ -9,8 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FrameRate
+import com.dhafer.repraid.pose.kneeAngle
 import com.dhafer.repraid.record.WorkoutRecorder
+import com.dhafer.repraid.reps.squatCounter
 import com.google.mediapipe.framework.MediaPipeException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -34,7 +37,8 @@ sealed interface Tracking {
 }
 
 /**
- * Runs the front camera, hands its picture to the screen and finds the player's body in it.
+ * Runs the front camera, hands its picture to the screen, finds the player's body in it
+ * and counts their squats.
  * [recorder] saves what was found. Without one, nothing can be recorded.
  */
 class CameraViewModel(
@@ -56,6 +60,20 @@ class CameraViewModel(
 
     private val _tracking = MutableStateFlow<Tracking>(Tracking.Starting)
     val tracking: StateFlow<Tracking> = _tracking.asStateFlow()
+
+    /** Only the body tracking uses the counter, because it isn't made for two threads at once. */
+    private var counter = squatCounter()
+    private val newSetAsked = AtomicBoolean(false)
+
+    private val _squats = MutableStateFlow(0)
+
+    /** The squats in this set. Turning the screen or leaving the app for a moment keeps them. */
+    val squats: StateFlow<Int> = _squats.asStateFlow()
+
+    /** Counts from 0 again, starting with the next picture. */
+    fun startNewSet() {
+        newSetAsked.set(true)
+    }
 
     /** The recording goes on when the screen is turned, and ends together with this view model. */
     fun startRecording() {
@@ -93,6 +111,8 @@ class CameraViewModel(
                 for (frame in frames) {
                     val body = tracker.track(frame)
                     recorder?.add(frame.timeMs, body)
+                    if (newSetAsked.getAndSet(false)) counter = squatCounter()
+                    _squats.value = counter.add(frame.timeMs, body?.kneeAngle)
                     _tracking.value = Tracking.Running(body, frameRate.add(frame.timeMs))
                 }
             }

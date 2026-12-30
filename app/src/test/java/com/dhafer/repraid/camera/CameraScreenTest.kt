@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
 import com.dhafer.repraid.pose.FakeBodyTracker
+import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import java.time.LocalDateTime
@@ -114,6 +115,30 @@ class CameraScreenTest {
             hasText("Saved workout-2026-12-29-200503.csv\n1:05, 0 per second, legs seen in 100%"),
         )
         compose.onNodeWithText("Record").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the screen shows the squats, and a new set clears them`() {
+        // Standing, down for half a second, and standing again.
+        tracker.bodyIn = { timeMs -> if (timeMs in 500..1_000) bodyWithKnees(60f, 60f) else bodyWithKnees(155f, 155f) }
+        showScreen()
+        compose.waitForIdle()
+        compose.onNodeWithText("0").assertIsDisplayed()
+        compose.onNodeWithText("squats").assertIsDisplayed()
+
+        for (timeMs in 0L..1_500L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("1"))
+        compose.onNodeWithText("squat").assertIsDisplayed()
+
+        compose.onNodeWithText("New set").performClick()
+        takeAndTrack(1_550)
+        compose.waitUntilExactlyOneExists(hasText("0"))
+    }
+
+    /** Waits until the picture is looked at. Otherwise the next one replaces it, like on a busy phone. */
+    private fun takeAndTrack(timeMs: Long) {
+        camera.takePicture(timeMs)
+        compose.waitUntil { tracker.seen.lastOrNull() == timeMs }
     }
 
     @Test
