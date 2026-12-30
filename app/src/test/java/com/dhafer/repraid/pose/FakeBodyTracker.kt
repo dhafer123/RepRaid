@@ -13,6 +13,21 @@ fun bodyAt(timeMs: Long = 0, pictureX: Float = 0.5f, pictureY: Float = 0.5f, vis
         pictureRatio = 0.75f,
     )
 
+/** A player who stands 2 meters away. The places in the picture are from a recorded set. */
+fun standingBody(): Body {
+    val places = mapOf(
+        NOSE to (0.51f to 0.25f),
+        LEFT_SHOULDER to (0.62f to 0.34f), RIGHT_SHOULDER to (0.41f to 0.34f),
+        LEFT_HIP to (0.58f to 0.58f), RIGHT_HIP to (0.45f to 0.58f),
+        LEFT_KNEE to (0.59f to 0.77f), RIGHT_KNEE to (0.46f to 0.77f),
+        LEFT_ANKLE to (0.59f to 0.94f), RIGHT_ANKLE to (0.46f to 0.94f),
+    )
+    val points = bodyAt().points.mapIndexed { number, point ->
+        places[number]?.let { (x, y) -> point.copy(pictureX = x, pictureY = y) } ?: point
+    }
+    return bodyAt().copy(points = points)
+}
+
 /** A body whose knees are bent to these angles, in degrees. Only the legs have a place in the room. */
 fun bodyWithKnees(
     left: Float,

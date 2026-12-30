@@ -11,6 +11,8 @@ import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FrameRate
 import com.dhafer.repraid.pose.kneeAngle
 import com.dhafer.repraid.record.WorkoutRecorder
+import com.dhafer.repraid.reps.SetStage
+import com.dhafer.repraid.reps.StartCountdown
 import com.dhafer.repraid.reps.squatCounter
 import com.google.mediapipe.framework.MediaPipeException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -37,8 +39,8 @@ sealed interface Tracking {
 }
 
 /**
- * Runs the front camera, hands its picture to the screen, finds the player's body in it
- * and counts their squats.
+ * Runs the front camera, hands its picture to the screen and finds the player's body in it.
+ * Once the whole body is in view it counts down, and then it counts squats.
  * [recorder] saves what was found. Without one, nothing can be recorded.
  */
 class CameraViewModel(
@@ -61,16 +63,24 @@ class CameraViewModel(
     private val _tracking = MutableStateFlow<Tracking>(Tracking.Starting)
     val tracking: StateFlow<Tracking> = _tracking.asStateFlow()
 
-    /** Only the body tracking uses the counter, because it isn't made for two threads at once. */
+    // Only the body tracking uses these three, because they aren't made for two threads at once.
+    private var countdown = StartCountdown()
     private var counter = squatCounter()
+    private var squatsBeforeStart = 0
+
     private val newSetAsked = AtomicBoolean(false)
+
+    private val _stage = MutableStateFlow(countdown.stage)
+
+    /** Getting in position, the countdown, or the set itself. Once started, only a new set goes back. */
+    val stage: StateFlow<SetStage> = _stage.asStateFlow()
 
     private val _squats = MutableStateFlow(0)
 
     /** The squats in this set. Turning the screen or leaving the app for a moment keeps them. */
     val squats: StateFlow<Int> = _squats.asStateFlow()
 
-    /** Counts from 0 again, starting with the next picture. */
+    /** Back to getting in position, starting with the next picture. After the countdown it counts from 0. */
     fun startNewSet() {
         newSetAsked.set(true)
     }
@@ -111,8 +121,7 @@ class CameraViewModel(
                 for (frame in frames) {
                     val body = tracker.track(frame)
                     recorder?.add(frame.timeMs, body)
-                    if (newSetAsked.getAndSet(false)) counter = squatCounter()
-                    _squats.value = counter.add(frame.timeMs, body?.kneeAngle)
+                    countSquats(frame.timeMs, body)
                     _tracking.value = Tracking.Running(body, frameRate.add(frame.timeMs))
                 }
             }
@@ -120,6 +129,20 @@ class CameraViewModel(
             Log.e(TAG, "The body tracking stopped", e)
             _tracking.value = Tracking.Failed
         }
+    }
+
+    private fun countSquats(timeMs: Long, body: Body?) {
+        if (newSetAsked.getAndSet(false)) {
+            countdown = StartCountdown()
+            counter = squatCounter()
+        }
+        val stage = countdown.add(timeMs, body)
+        // The counter already watches during the countdown. That way it knows the player is standing,
+        // and doesn't miss the first squat of somebody who goes down exactly at the start.
+        val squats = counter.add(timeMs, body?.kneeAngle)
+        if (stage != SetStage.Started) squatsBeforeStart = squats
+        _squats.value = squats - squatsBeforeStart
+        _stage.value = stage
     }
 
     private fun fail(cause: Exception) {

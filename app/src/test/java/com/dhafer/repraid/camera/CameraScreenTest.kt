@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
 import com.dhafer.repraid.pose.FakeBodyTracker
+import com.dhafer.repraid.pose.bodyAt
 import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.ui.theme.RepRaidTheme
@@ -99,7 +100,7 @@ class CameraScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Record").assertDoesNotExist() // The body tracking isn't running yet.
 
-        tracker.somebodyInView = true
+        tracker.bodyIn = { bodyAt(it, pictureY = 1.2f) } // Too close, because a countdown hides the recorder.
         camera.takePicture(timeMs = 0)
         compose.waitUntilExactlyOneExists(hasText("Record"))
         compose.onNodeWithText("Record").performClick()
@@ -118,21 +119,44 @@ class CameraScreenTest {
     }
 
     @Test
-    fun `the screen shows the squats, and a new set clears them`() {
-        // Standing, down for half a second, and standing again.
-        tracker.bodyIn = { timeMs -> if (timeMs in 500..1_000) bodyWithKnees(60f, 60f) else bodyWithKnees(155f, 155f) }
+    fun `the screen counts down, shows the squats, and a new set starts over`() {
+        // Standing for the countdown, down for half a second, and standing again.
+        tracker.bodyIn = { timeMs ->
+            if (timeMs in 4_000..4_500) bodyWithKnees(60f, 60f) else bodyWithKnees(155f, 155f)
+        }
         showScreen()
         compose.waitForIdle()
-        compose.onNodeWithText("0").assertIsDisplayed()
-        compose.onNodeWithText("squats").assertIsDisplayed()
 
-        for (timeMs in 0L..1_500L step 50) takeAndTrack(timeMs)
+        for (timeMs in 0L..1_000L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("3"))
+        compose.onNodeWithText("Got you. Hold still.").assertIsDisplayed()
+        compose.onNodeWithText("New set").assertDoesNotExist()
+
+        for (timeMs in 1_050L..3_900L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("0"))
+        compose.onNodeWithText("squats").assertIsDisplayed()
+        compose.onNodeWithText("Got you. Hold still.").assertDoesNotExist()
+
+        for (timeMs in 3_950L..5_000L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("1"))
         compose.onNodeWithText("squat").assertIsDisplayed()
 
         compose.onNodeWithText("New set").performClick()
-        takeAndTrack(1_550)
-        compose.waitUntilExactlyOneExists(hasText("0"))
+        takeAndTrack(5_050)
+        compose.waitUntilExactlyOneExists(hasText("Get in position"))
+        compose.onNodeWithText("New set").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the screen says what is wrong with the position`() {
+        tracker.bodyIn = { bodyAt(pictureY = 1.2f) }
+        showScreen()
+        compose.waitForIdle()
+        compose.onNodeWithText("Get in position").assertDoesNotExist() // The body tracking isn't running yet.
+
+        for (timeMs in 0L..500L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("Step back until your head and feet are in view."))
+        compose.onNodeWithText("Get in position").assertIsDisplayed()
     }
 
     /** Waits until the picture is looked at. Otherwise the next one replaces it, like on a busy phone. */

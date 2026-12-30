@@ -21,6 +21,14 @@
     <string name="tracking_nobody">Nobody in view, %1$d per second</string>
     <string name="tracking_failed">Body tracking stopped working</string>
 
+    <string name="position_title">Get in position</string>
+    <string name="position_nobody">Stand about 2 meters away.</string>
+    <string name="position_too_close">Step back until your head and feet are in view.</string>
+    <string name="position_to_the_side">Step to the middle of the picture.</string>
+    <string name="position_hidden">Turn on a light, and move things that cover you.</string>
+    <string name="position_found_title">Got you. Hold still.</string>
+    <string name="position_found">Your whole body is in view.</string>
+
     <plurals name="squats">
         <item quantity="one">squat</item>
         <item quantity="other">squats</item>

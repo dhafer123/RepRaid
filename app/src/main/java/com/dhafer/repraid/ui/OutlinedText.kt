@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
@@ -44,3 +45,7 @@ fun OutlinedText(
         Text(text = text, color = color, style = style)
     }
 }
+
+/** A text size that ignores the phone's font setting. For numbers that are huge already, where bigger wouldn't fit. */
+@Composable
+fun Dp.asTextSize(): TextUnit = with(LocalDensity.current) { toSp() }

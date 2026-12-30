@@ -32,6 +32,10 @@ import com.dhafer.repraid.pose.MediaPipeBodyTracker
 import com.dhafer.repraid.pose.Skeleton
 import com.dhafer.repraid.record.RecorderPanel
 import com.dhafer.repraid.record.WorkoutRecorder
+import com.dhafer.repraid.reps.BodyFrame
+import com.dhafer.repraid.reps.CountdownNumber
+import com.dhafer.repraid.reps.GetReadyHeader
+import com.dhafer.repraid.reps.SetStage
 import com.dhafer.repraid.reps.SquatCount
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.theme.Ink
@@ -48,6 +52,7 @@ fun CameraScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
     val tracking by viewModel.tracking.collectAsStateWithLifecycle()
+    val stage by viewModel.stage.collectAsStateWithLifecycle()
     val squats by viewModel.squats.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
 
@@ -72,37 +77,71 @@ fun CameraScreen(
         if (hasProblem) {
             CameraProblem()
         } else {
-            (tracking as? Tracking.Running)?.body?.let { body -> Skeleton(body) }
+            val running = tracking as? Tracking.Running
+            // While the model loads, or when it broke, an old countdown would only be misleading.
+            val getReady = stage.takeIf { running != null && it != SetStage.Started }
+            running?.body?.let { body ->
+                Skeleton(body)
+                if (getReady is SetStage.Countdown) BodyFrame(body)
+            }
             Column(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .safeDrawingPadding()
-                    .padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.align(Alignment.TopCenter),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                TrackingLabel(tracking)
-                viewModel.recorder?.let { recorder ->
-                    RecorderPanel(
-                        recorder = recorder,
-                        canStart = tracking is Tracking.Running,
-                        onStart = viewModel::startRecording,
+                if (getReady != null) GetReadyHeader(getReady)
+                // The test tools make room for the countdown.
+                if (getReady !is SetStage.Countdown) {
+                    TestTools(
+                        tracking = tracking,
+                        viewModel = viewModel,
+                        modifier = if (getReady == null) Modifier.safeDrawingPadding() else Modifier,
                     )
                 }
             }
-            SquatCount(
-                count = squats,
-                onNewSet = viewModel::startNewSet,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .safeDrawingPadding()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            if (getReady is SetStage.Countdown) {
+                CountdownNumber(
+                    seconds = getReady.seconds,
+                    // Where the squat count comes next, and next to the feet instead of on top of them.
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .safeDrawingPadding()
+                        .padding(start = 16.dp),
+                )
+            }
+            if (stage == SetStage.Started) {
+                SquatCount(
+                    count = squats,
+                    onNewSet = viewModel::startNewSet,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .safeDrawingPadding()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+/** What the body tracking does, and the workout recorder. Not for the final app. */
+@Composable
+private fun TestTools(tracking: Tracking, viewModel: CameraViewModel, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        TrackingLabel(tracking)
+        viewModel.recorder?.let { recorder ->
+            RecorderPanel(
+                recorder = recorder,
+                canStart = tracking is Tracking.Running,
+                onStart = viewModel::startRecording,
             )
         }
     }
 }
 
-/** Shows whether the body is found, and how many times per second. For testing, not for the final app. */
+/** Shows whether the body is found, and how many times per second. */
 @Composable
 private fun TrackingLabel(tracking: Tracking, modifier: Modifier = Modifier) {
     val text = when (tracking) {

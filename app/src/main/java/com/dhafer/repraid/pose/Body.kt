@@ -1,6 +1,7 @@
 package com.dhafer.repraid.pose
 
 /** The main joints, by their number in [Body.points]. Left and right are the player's own. */
+internal const val NOSE = 0
 internal const val LEFT_SHOULDER = 11
 internal const val RIGHT_SHOULDER = 12
 internal const val LEFT_ELBOW = 13

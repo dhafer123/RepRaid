@@ -5,7 +5,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyWithKnees
+import com.dhafer.repraid.pose.standingBody
 import com.dhafer.repraid.record.readWorkout
+import com.dhafer.repraid.reps.SetStage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -13,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -45,6 +48,9 @@ class LiveSquatsTest {
 
     private var kneeAngle = 155f
 
+    /** Stands still until the countdown is over. */
+    private fun getReady() = hold(155f, forMs = 4_000)
+
     private fun squat() {
         hold(60f)
         hold(155f)
@@ -62,9 +68,12 @@ class LiveSquatsTest {
             runTest(UnconfinedTestDispatcher()) {
                 val pictures = readWorkout(javaClass.getResource("/workouts/$name")!!.readText())
                 val bodies = pictures.associate { it.timeMs to it.body }
-                tracker.bodyIn = { bodies[it] }
+                // These sets are older than the countdown, so somebody else stands still for it first.
+                tracker.bodyIn = { if (it < 0) standingBody() else bodies[it] }
                 val viewModel = newViewModel()
                 backgroundScope.launch { viewModel.runCamera(owner) }
+                for (beforeMs in -4_000L until 0 step 50) camera.takePicture(beforeMs)
+                assertEquals(SetStage.Started, viewModel.stage.value)
                 pictures.forEach { camera.takePicture(it.timeMs) }
                 count = viewModel.squats.value
             }
@@ -79,7 +88,7 @@ class LiveSquatsTest {
         val viewModel = newViewModel()
         backgroundScope.launch { viewModel.runCamera(owner) }
 
-        hold(155f)
+        getReady()
         hold(60f)
         assertEquals(0, viewModel.squats.value)
         hold(155f)
@@ -93,6 +102,7 @@ class LiveSquatsTest {
         val viewModel = newViewModel()
         backgroundScope.launch { viewModel.runCamera(owner) }
 
+        getReady()
         repeat(20) {
             hold(155f)
             liftsLeft = !liftsLeft
@@ -105,13 +115,14 @@ class LiveSquatsTest {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val viewModel = newViewModel()
         backgroundScope.launch { viewModel.runCamera(owner) }
-        hold(155f)
+        getReady()
         repeat(3) { squat() }
         assertEquals(3, viewModel.squats.value)
 
         viewModel.startNewSet()
         hold(155f)
         assertEquals(0, viewModel.squats.value)
+        getReady()
         squat()
         assertEquals(1, viewModel.squats.value)
     }
@@ -121,12 +132,12 @@ class LiveSquatsTest {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val viewModel = newViewModel()
         backgroundScope.launch { viewModel.runCamera(owner) }
-        hold(155f)
+        getReady()
         hold(60f)
 
         viewModel.startNewSet() // Bending down to the phone to tap the button.
         hold(60f)
-        hold(155f)
+        getReady()
         assertEquals(0, viewModel.squats.value)
     }
 
@@ -135,7 +146,7 @@ class LiveSquatsTest {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val viewModel = newViewModel()
         val screen = launch { viewModel.runCamera(owner) }
-        hold(155f)
+        getReady()
         repeat(2) { squat() }
         hold(60f)
         screen.cancelAndJoin()
@@ -146,5 +157,47 @@ class LiveSquatsTest {
         assertEquals(2, viewModel.squats.value) // The half squat is forgotten.
         squat()
         assertEquals(3, viewModel.squats.value)
+    }
+
+    @Test
+    fun `squats count only after the countdown`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+
+        hold(155f)
+        squat() // Too early: the screen says 3 or 2.
+        assertTrue(viewModel.stage.value is SetStage.Countdown)
+        getReady()
+        assertEquals(SetStage.Started, viewModel.stage.value)
+        assertEquals(0, viewModel.squats.value)
+        squat()
+        assertEquals(1, viewModel.squats.value)
+    }
+
+    @Test
+    fun `going down exactly at the start still counts`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+
+        hold(155f, forMs = 3_500)
+        assertEquals(SetStage.Countdown(1), viewModel.stage.value) // The next picture starts the set.
+        squat()
+        assertEquals(1, viewModel.squats.value)
+    }
+
+    @Test
+    fun `a new set waits for the player again`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        getReady()
+
+        viewModel.startNewSet()
+        hold(155f, forMs = 50)
+        assertTrue(viewModel.stage.value is SetStage.GetInPosition)
+        getReady()
+        assertEquals(SetStage.Started, viewModel.stage.value)
     }
 }
