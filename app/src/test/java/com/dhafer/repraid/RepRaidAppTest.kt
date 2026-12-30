@@ -1,0 +1,113 @@
+package com.dhafer.repraid
+
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.reps.Exercise
+import com.dhafer.repraid.ui.theme.RepRaidTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** From the set up to the camera and back. The camera is only a text here. */
+@RunWith(AndroidJUnit4::class)
+class RepRaidAppTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    /** Stands in for the camera's view model, to see how long that one lives. */
+    class FakeSet(val exercise: Exercise) : ViewModel() {
+        var isCleared = false
+        override fun onCleared() {
+            isCleared = true
+        }
+    }
+
+    private val sets = mutableListOf<FakeSet>()
+
+    private val app = @Composable {
+        RepRaidTheme {
+            RepRaidApp { exercise, _ ->
+                val set = viewModel { FakeSet(exercise) }
+                if (sets.lastOrNull() !== set) sets += set
+                Text("Camera for ${set.exercise}")
+            }
+        }
+    }
+
+    @Test
+    fun `choosing an exercise changes the steps`() {
+        compose.setContent(app)
+        compose.onNodeWithText("Squats").assertIsSelected()
+        compose.onNodeWithText("Push-ups").assertIsNotSelected()
+        compose.onNodeWithText("Face the phone, with your whole body in view.").performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithText("Push-ups").performScrollTo().performClick()
+        compose.onNodeWithText("Push-ups").assertIsSelected()
+        compose.onNodeWithText("Squats").assertIsNotSelected()
+        compose.onNodeWithText("Face the phone, with your whole body in view.").assertDoesNotExist()
+        compose.onNodeWithText("Lie down at an angle to it, with your head closer than your feet.")
+            .performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the camera opens for the chosen exercise, and going back keeps the choice`() {
+        compose.setContent(app)
+        compose.onNodeWithText("Push-ups").performClick()
+        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Camera for PushUps").assertIsDisplayed()
+
+        goBack()
+        compose.onNodeWithText("Push-ups").assertIsSelected()
+    }
+
+    @Test
+    fun `every visit to the camera is a new set`() {
+        compose.setContent(app)
+        compose.onNodeWithText("Open camera").performClick()
+        compose.waitForIdle()
+        goBack()
+        assertTrue(sets.single().isCleared)
+
+        compose.onNodeWithText("Push-ups").performClick()
+        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Camera for PushUps").assertIsDisplayed()
+        assertEquals(2, sets.size)
+        assertNotSame(sets[0], sets[1])
+    }
+
+    @Test
+    fun `turning the phone keeps the camera open and the set going`() {
+        // Like the real activity, which sets its content again after each turn.
+        compose.activityRule.scenario.onActivity { it.setContent(content = app) }
+        compose.onNodeWithText("Push-ups").performClick()
+        compose.onNodeWithText("Open camera").performClick()
+        compose.waitForIdle()
+
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.onActivity { it.setContent(content = app) }
+        compose.onNodeWithText("Camera for PushUps").assertIsDisplayed()
+        assertSame(sets.first(), sets.last())
+    }
+
+    private fun goBack() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("Open camera").assertIsDisplayed()
+    }
+}

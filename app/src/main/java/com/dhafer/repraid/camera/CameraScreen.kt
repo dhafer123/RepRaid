@@ -34,11 +34,12 @@ import com.dhafer.repraid.record.RecorderPanel
 import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.BodyFrame
 import com.dhafer.repraid.reps.CountdownNumber
-import com.dhafer.repraid.reps.ExerciseSwitch
+import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.GetReadyHeader
 import com.dhafer.repraid.reps.RepCount
 import com.dhafer.repraid.reps.SetStage
 import com.dhafer.repraid.ui.OutlinedText
+import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
@@ -47,14 +48,14 @@ import java.io.File
 /** The front camera on the whole screen, like a mirror. */
 @Composable
 fun CameraScreen(
+    viewModel: CameraViewModel,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: CameraViewModel = cameraViewModel(),
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
     val tracking by viewModel.tracking.collectAsStateWithLifecycle()
     val stage by viewModel.stage.collectAsStateWithLifecycle()
-    val exercise by viewModel.exercise.collectAsStateWithLifecycle()
     val reps by viewModel.reps.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
@@ -91,9 +92,13 @@ fun CameraScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (getReady != null) GetReadyHeader(getReady, exercise)
+                if (getReady != null) GetReadyHeader(getReady, viewModel.exercise)
                 if (getReady is SetStage.GetInPosition) {
-                    ExerciseSwitch(exercise, onChoose = viewModel::choose, modifier = Modifier.padding(top = 12.dp))
+                    SlantedButton(
+                        text = stringResource(R.string.back_to_set_up),
+                        onClick = onBack,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
                 }
                 // The test tools make room for the countdown.
                 if (getReady !is SetStage.Countdown) {
@@ -116,7 +121,7 @@ fun CameraScreen(
             }
             if (stage == SetStage.Started) {
                 RepCount(
-                    exercise = exercise,
+                    exercise = viewModel.exercise,
                     count = reps,
                     form = form,
                     onNewSet = viewModel::startNewSet,
@@ -172,11 +177,12 @@ private fun TrackingLabel(tracking: Tracking, modifier: Modifier = Modifier) {
 
 /** Builds the view model with the real camera and pose model. Tests pass their own. */
 @Composable
-private fun cameraViewModel(): CameraViewModel {
+fun cameraViewModel(exercise: Exercise): CameraViewModel {
     val appContext = LocalContext.current.applicationContext
     return viewModel {
         CameraViewModel(
             frontCamera = CameraXFrontCamera(appContext),
+            exercise = exercise,
             // Only in debug builds. Players are promised that nothing is saved.
             recorder = if (BuildConfig.DEBUG) WorkoutRecorder(workoutFolder(appContext)) else null,
         ) { MediaPipeBodyTracker(appContext) }

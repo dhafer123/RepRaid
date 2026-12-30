@@ -7,7 +7,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.dhafer.repraid.camera.CameraPermissionGate
-import com.dhafer.repraid.camera.CameraScreen
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
 class MainActivity : ComponentActivity() {
@@ -21,7 +20,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             RepRaidTheme {
                 CameraPermissionGate {
-                    CameraScreen()
+                    RepRaidApp()
                 }
             }
         }

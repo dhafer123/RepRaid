@@ -39,9 +39,9 @@ class LiveRepsTest {
     private val tracker = FakeBodyTracker()
     private var timeMs = 0L
 
-    private fun TestScope.newViewModel() =
+    private fun TestScope.newViewModel(exercise: Exercise = Exercise.Squats) =
         // A new tracker each time, because leaving the screen closes the old one.
-        CameraViewModel(camera, UnconfinedTestDispatcher(testScheduler)) {
+        CameraViewModel(camera, exercise, UnconfinedTestDispatcher(testScheduler)) {
             FakeBodyTracker().also { it.bodyIn = tracker.bodyIn }
         }
 
@@ -136,16 +136,10 @@ class LiveRepsTest {
     }
 
     @Test
-    fun `push-ups are counted and scored after they are chosen`() = runTest(UnconfinedTestDispatcher()) {
+    fun `push-ups are counted and scored`() = runTest(UnconfinedTestDispatcher()) {
         tracker.bodyIn = { pushUpBody(height) }
-        val viewModel = newViewModel()
+        val viewModel = newViewModel(Exercise.PushUps)
         backgroundScope.launch { viewModel.runCamera(owner) }
-        holdPushUp(1f, forMs = 5_000)
-        holdPushUp(0.4f)
-        holdPushUp(1f)
-        assertEquals(0, viewModel.reps.value) // It still counts squats.
-
-        viewModel.choose(Exercise.PushUps)
         holdPushUp(1f, forMs = 4_000)
         assertEquals(SetStage.Started, viewModel.stage.value)
         holdPushUp(0.4f)
@@ -158,11 +152,21 @@ class LiveRepsTest {
         assertEquals(2, viewModel.reps.value)
         assertEquals(FormTip.GoLower, viewModel.form.value?.tip)
 
-        viewModel.choose(Exercise.Squats)
-        assertEquals(Exercise.Squats, viewModel.exercise.value)
+        viewModel.startNewSet()
         holdPushUp(1f, forMs = 50)
         assertEquals(0, viewModel.reps.value)
         assertTrue(viewModel.stage.value is SetStage.GetInPosition)
+    }
+
+    @Test
+    fun `push-ups don't count as squats`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { pushUpBody(height) }
+        val viewModel = newViewModel(Exercise.Squats)
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        holdPushUp(1f, forMs = 5_000)
+        holdPushUp(0.4f)
+        holdPushUp(1f)
+        assertEquals(0, viewModel.reps.value)
     }
 
     @Test
@@ -171,9 +175,8 @@ class LiveRepsTest {
         // So close that everything is twice as big and the hands are below the picture.
         val close = pushUpBody(height = 2f).with(LEFT_WRIST, RIGHT_WRIST) { it.copy(pictureY = 1.1f) }
         tracker.bodyIn = { if (isClose) close else pushUpBody(height) }
-        val viewModel = newViewModel()
+        val viewModel = newViewModel(Exercise.PushUps)
         backgroundScope.launch { viewModel.runCamera(owner) }
-        viewModel.choose(Exercise.PushUps)
         hold(kneeAngle, forMs = 2_000)
         assertEquals(SetStage.GetInPosition(ViewProblem.TooClose), viewModel.stage.value)
 

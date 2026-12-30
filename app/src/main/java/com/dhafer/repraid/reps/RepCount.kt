@@ -91,16 +91,6 @@ private fun CountAndScore(exercise: Exercise, count: Int, score: Int?, onNewSet:
     }
 }
 
-/** Changes between the two exercises. Only until the set up screen (4.3) asks for the exercise. */
-@Composable
-fun ExerciseSwitch(exercise: Exercise, onChoose: (Exercise) -> Unit, modifier: Modifier = Modifier) {
-    val (other, text) = when (exercise) {
-        Exercise.Squats -> Exercise.PushUps to R.string.do_push_ups
-        Exercise.PushUps -> Exercise.Squats to R.string.do_squats
-    }
-    SlantedButton(text = stringResource(text), onClick = { onChoose(other) }, modifier = modifier)
-}
-
 /** The colors of the hits in the fight: gold for a critical one, red for a weak one. */
 private fun scoreColor(score: Int) = when {
     score >= FormScore.CLEAN -> Critical

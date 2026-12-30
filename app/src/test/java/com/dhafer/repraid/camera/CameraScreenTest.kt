@@ -17,9 +17,11 @@ import com.dhafer.repraid.pose.bodyAt
 import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.pose.pushUpBody
 import com.dhafer.repraid.record.WorkoutRecorder
+import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -40,9 +42,17 @@ class CameraScreenTest {
     private val tracker = FakeBodyTracker()
     private val problemText by lazy { compose.activity.getString(R.string.camera_problem_body) }
 
-    private fun showScreen(recorder: WorkoutRecorder? = null) = compose.setContent {
+    private var wentBack = false
+
+    private fun showScreen(
+        exercise: Exercise = Exercise.Squats,
+        recorder: WorkoutRecorder? = null,
+    ) = compose.setContent {
         RepRaidTheme {
-            CameraScreen(viewModel = viewModel { CameraViewModel(camera, recorder = recorder) { tracker } })
+            CameraScreen(
+                viewModel = viewModel { CameraViewModel(camera, exercise, recorder = recorder) { tracker } },
+                onBack = { wentBack = true },
+            )
         }
     }
 
@@ -97,7 +107,7 @@ class CameraScreenTest {
 
     @Test
     fun `a set can be recorded with two taps`() {
-        showScreen(WorkoutRecorder(folder.root, now = { LocalDateTime.of(2026, 12, 29, 20, 5, 3) }))
+        showScreen(recorder = WorkoutRecorder(folder.root, now = { LocalDateTime.of(2026, 12, 29, 20, 5, 3) }))
         compose.waitForIdle()
         compose.onNodeWithText("Record").assertDoesNotExist() // The body tracking isn't running yet.
 
@@ -161,28 +171,24 @@ class CameraScreenTest {
     }
 
     @Test
-    fun `one tap changes to push-ups and back`() {
+    fun `push-ups have their own words, and the way back is there until the countdown`() {
         tracker.bodyIn = { timeMs -> if (timeMs in 5_000..5_500) pushUpBody(height = 0.4f) else pushUpBody() }
-        showScreen()
+        showScreen(Exercise.PushUps)
         compose.waitForIdle()
 
         takeAndTrack(0)
-        compose.waitUntilExactlyOneExists(hasText("Do push-ups"))
-        compose.onNodeWithText("Do push-ups").performClick()
+        compose.waitUntilExactlyOneExists(hasText("Back to set up"))
+        compose.onNodeWithText("Back to set up").performClick()
+        assertTrue(wentBack)
+
         for (timeMs in 50L..1_000L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("Keep your arms straight until it starts."))
-        compose.onNodeWithText("Do squats").assertDoesNotExist()
+        compose.onNodeWithText("Back to set up").assertDoesNotExist()
 
         for (timeMs in 1_050L..6_000L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("1"))
         compose.onNodeWithText("push-up").assertIsDisplayed()
         compose.onNodeWithText("Form 90").assertIsDisplayed()
-
-        compose.onNodeWithText("New set").performClick()
-        takeAndTrack(6_050)
-        compose.waitUntilExactlyOneExists(hasText("Do squats"))
-        compose.onNodeWithText("Do squats").performClick()
-        compose.waitUntilExactlyOneExists(hasText("Do push-ups"))
     }
 
     @Test

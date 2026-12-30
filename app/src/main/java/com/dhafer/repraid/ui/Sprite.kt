@@ -41,6 +41,13 @@ val FemaleIdle = SpriteAnimation(
     stepMillis = 600,
 )
 
+/** Only the upper position. The whole movement comes with the fight. */
+val MalePushUp = SpriteAnimation(
+    frames = listOf(R.drawable.hero_male_push_up),
+    order = listOf(0),
+    stepMillis = 600,
+)
+
 /** Plays [animation], as large as fits, standing on the bottom edge. */
 @Composable
 fun Sprite(

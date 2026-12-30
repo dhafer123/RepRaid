@@ -47,6 +47,8 @@ sealed interface Tracking {
  */
 class CameraViewModel(
     private val frontCamera: FrontCamera,
+    /** What the player does in this set. */
+    val exercise: Exercise,
     private val trackingDispatcher: CoroutineDispatcher = Dispatchers.Default,
     val recorder: WorkoutRecorder? = null,
     private val createTracker: () -> BodyTracker,
@@ -66,16 +68,11 @@ class CameraViewModel(
     val tracking: StateFlow<Tracking> = _tracking.asStateFlow()
 
     // Only the body tracking uses these three, because they aren't made for two threads at once.
-    private var countdown = StartCountdown(Exercise.Squats)
-    private var meter = Exercise.Squats.newMeter()
+    private var countdown = StartCountdown(exercise)
+    private var meter = exercise.newMeter()
     private var repsBeforeStart = 0
 
     private val newSetAsked = AtomicBoolean(false)
-
-    private val _exercise = MutableStateFlow(Exercise.Squats)
-
-    /** What the player does in this set. */
-    val exercise: StateFlow<Exercise> = _exercise.asStateFlow()
 
     private val _stage = MutableStateFlow(countdown.stage)
 
@@ -97,15 +94,9 @@ class CameraViewModel(
         newSetAsked.set(true)
     }
 
-    /** Changes what is counted. That always begins a new set. */
-    fun choose(exercise: Exercise) {
-        _exercise.value = exercise
-        startNewSet()
-    }
-
     /** The recording goes on when the screen is turned, and ends together with this view model. */
     fun startRecording() {
-        recorder?.start(viewModelScope, exercise.value)
+        recorder?.start(viewModelScope, exercise)
     }
 
     /** Keeps the camera and the body tracking running until this coroutine is cancelled. */
@@ -151,13 +142,12 @@ class CameraViewModel(
 
     private fun countReps(timeMs: Long, body: Body?) {
         if (newSetAsked.getAndSet(false)) {
-            val exercise = exercise.value
             countdown = StartCountdown(exercise)
             meter = exercise.newMeter()
         }
         val stage = countdown.add(timeMs, body)
         // Getting ready, the player may have been closer to the phone. A new meter doesn't know about that.
-        if (stage is SetStage.Countdown && _stage.value is SetStage.GetInPosition) meter = exercise.value.newMeter()
+        if (stage is SetStage.Countdown && _stage.value is SetStage.GetInPosition) meter = exercise.newMeter()
         // The meter already watches during the countdown. That way it knows the player is up,
         // and doesn't miss the first rep of somebody who goes down exactly at the start.
         val rep = meter.add(timeMs, body)

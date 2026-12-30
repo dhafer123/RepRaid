@@ -16,6 +16,19 @@
     <string name="camera_problem_title">No picture</string>
     <string name="camera_problem_body">The camera didn\'t start. Close other apps that use it, then come back.</string>
 
+    <string name="set_up_title">Pick your attack</string>
+    <string name="exercise_squats">Squats</string>
+    <string name="exercise_push_ups">Push-ups</string>
+    <string name="set_up_place_title">Place your phone</string>
+    <string name="set_up_distance">2 meters</string>
+    <string name="squats_step_1">Lean the phone upright on a chair or table, with the screen toward you.</string>
+    <string name="squats_step_2">Take 3 big steps back.</string>
+    <string name="squats_step_3">Face the phone, with your whole body in view.</string>
+    <string name="push_ups_step_1">Lean the phone upright against something on the floor, with the screen toward you.</string>
+    <string name="push_ups_step_2">Take 3 big steps back.</string>
+    <string name="push_ups_step_3">Lie down at an angle to it, with your head closer than your feet.</string>
+    <string name="set_up_open_camera">Open camera</string>
+
     <string name="tracking_starting">Loading body tracking</string>
     <string name="tracking_body">Body found, %1$d per second</string>
     <string name="tracking_nobody">Nobody in view, %1$d per second</string>
@@ -33,8 +46,7 @@
     <string name="push_up_too_close">Move back until your head and hands are in view.</string>
     <string name="push_up_to_the_side">Move to the middle of the picture.</string>
     <string name="push_up_found">Keep your arms straight until it starts.</string>
-    <string name="do_push_ups">Do push-ups</string>
-    <string name="do_squats">Do squats</string>
+    <string name="back_to_set_up">Back to set up</string>
 
     <plurals name="squats">
         <item quantity="one">squat</item>
