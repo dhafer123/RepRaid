@@ -1,5 +1,6 @@
 package com.dhafer.repraid.reps
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -39,17 +40,15 @@ import com.dhafer.repraid.ui.theme.Muted
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
-/** Tells the player where to stand, in words that can be read from 2 meters away. */
+/** Tells the player how to get ready for the [exercise], in words that can be read from 2 meters away. */
 @Composable
-fun GetReadyHeader(stage: SetStage, modifier: Modifier = Modifier) {
+fun GetReadyHeader(stage: SetStage, exercise: Exercise, modifier: Modifier = Modifier) {
     val (title, detail) = when (stage) {
-        is SetStage.GetInPosition -> R.string.position_title to when (stage.problem) {
-            ViewProblem.Nobody -> R.string.position_nobody
-            ViewProblem.TooClose -> R.string.position_too_close
-            ViewProblem.ToTheSide -> R.string.position_to_the_side
-            ViewProblem.Hidden -> R.string.position_hidden
+        is SetStage.GetInPosition -> R.string.position_title to stage.problem.advice(exercise)
+        is SetStage.Countdown -> R.string.position_found_title to when (exercise) {
+            Exercise.Squats -> R.string.position_found
+            Exercise.PushUps -> R.string.push_up_found
         }
-        is SetStage.Countdown -> R.string.position_found_title to R.string.position_found
         SetStage.Started -> return
     }
     val color = LocalHeroColors.current.base
@@ -71,6 +70,24 @@ fun GetReadyHeader(stage: SetStage, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleLarge,
         )
     }
+}
+
+@StringRes
+private fun ViewProblem.advice(exercise: Exercise): Int = when (this) {
+    ViewProblem.Nobody -> when (exercise) {
+        Exercise.Squats -> R.string.position_nobody
+        Exercise.PushUps -> R.string.push_up_position
+    }
+    ViewProblem.TooClose -> when (exercise) {
+        Exercise.Squats -> R.string.position_too_close
+        Exercise.PushUps -> R.string.push_up_too_close
+    }
+    ViewProblem.ToTheSide -> when (exercise) {
+        Exercise.Squats -> R.string.position_to_the_side
+        Exercise.PushUps -> R.string.push_up_to_the_side
+    }
+    ViewProblem.NotInPushUp -> R.string.push_up_position
+    ViewProblem.Hidden -> R.string.position_hidden
 }
 
 /** The seconds until the set starts. */
@@ -141,12 +158,17 @@ private fun CountdownPreview() = PreviewStage(SetStage.Countdown(3), StandingPre
 @Composable
 private fun TooClosePreview() = PreviewStage(SetStage.GetInPosition(ViewProblem.TooClose), body = null)
 
+@Preview(widthDp = 384, heightDp = 832)
+@Composable
+private fun PushUpPositionPreview() =
+    PreviewStage(SetStage.GetInPosition(ViewProblem.NotInPushUp), body = null, Exercise.PushUps)
+
 @Preview(widthDp = 360, heightDp = 640, fontScale = 1.5f)
 @Composable
 private fun GetReadyBigTextPreview() = PreviewStage(SetStage.GetInPosition(ViewProblem.TooClose), body = null)
 
 @Composable
-private fun PreviewStage(stage: SetStage, body: Body?) {
+private fun PreviewStage(stage: SetStage, body: Body?, exercise: Exercise = Exercise.Squats) {
     RepRaidTheme {
         Box(
             Modifier
@@ -157,7 +179,7 @@ private fun PreviewStage(stage: SetStage, body: Body?) {
                 Skeleton(body)
                 BodyFrame(body)
             }
-            GetReadyHeader(stage)
+            GetReadyHeader(stage, exercise)
             if (stage is SetStage.Countdown) {
                 CountdownNumber(stage.seconds, Modifier.align(Alignment.BottomStart).padding(start = 16.dp))
             }

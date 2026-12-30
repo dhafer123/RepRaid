@@ -29,14 +29,26 @@
     <string name="position_found_title">Got you. Hold still.</string>
     <string name="position_found">Your whole body is in view.</string>
 
+    <string name="push_up_position">Get into a push-up with straight arms, about 2 meters away.</string>
+    <string name="push_up_too_close">Move back until your head and hands are in view.</string>
+    <string name="push_up_to_the_side">Move to the middle of the picture.</string>
+    <string name="push_up_found">Keep your arms straight until it starts.</string>
+    <string name="do_push_ups">Do push-ups</string>
+    <string name="do_squats">Do squats</string>
+
     <plurals name="squats">
         <item quantity="one">squat</item>
         <item quantity="other">squats</item>
     </plurals>
-    <!-- The score of the last squat, from 0 to 100. -->
+    <plurals name="push_ups">
+        <item quantity="one">push-up</item>
+        <item quantity="other">push-ups</item>
+    </plurals>
+    <!-- The score of the last rep, from 0 to 100. -->
     <string name="form_score">Form %1$d</string>
     <string name="tip_go_lower">Go lower</string>
     <string name="tip_chest_up">Keep your chest up</string>
+    <string name="tip_straight_body">Keep your body straight</string>
     <string name="tip_slow_down">Go down slower</string>
     <string name="new_set">New set</string>
 
@@ -45,5 +57,6 @@
     <string name="record_ready">Saves your body points, never video</string>
     <string name="record_running">Recording %1$d:%2$02d</string>
     <string name="record_saved">Saved %1$s\n%2$d:%3$02d, %4$d per second, legs seen in %5$d%%</string>
+    <string name="record_saved_push_ups">Saved %1$s\n%2$d:%3$02d, %4$d per second, arms seen in %5$d%%</string>
     <string name="record_failed">The recording couldn\'t be saved</string>
 </resources>

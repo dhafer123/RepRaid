@@ -8,9 +8,6 @@ class InViewTest {
 
     private val standing = standingBody()
 
-    private fun Body.with(joint: Int, change: (BodyPoint) -> BodyPoint) =
-        copy(points = points.toMutableList().also { it[joint] = change(it[joint]) })
-
     @Test
     fun `a standing player is in view`() {
         assertNull(standing.viewProblem)

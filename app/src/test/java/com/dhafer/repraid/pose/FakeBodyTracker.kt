@@ -2,6 +2,7 @@ package com.dhafer.repraid.pose
 
 import com.dhafer.repraid.camera.CameraFrame
 import com.google.mediapipe.framework.MediaPipeException
+import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -62,6 +63,37 @@ fun bodyWithKnees(
     }
     return bodyAt().copy(points = points)
 }
+
+/**
+ * A player doing push-ups, seen from the side.
+ * [height] is how high the shoulders are: 1 is with straight arms, and 0.5 with the elbows bent to 90 degrees.
+ * The hips are bent to [hips] degrees, and the upper body is turned up by [upright] degrees.
+ */
+fun pushUpBody(height: Float = 1f, hips: Float = 175f, upright: Float = 15f): Body {
+    val points = bodyAt().points.toMutableList()
+    fun put(joints: List<Int>, pictureX: Float, pictureY: Float, x: Float, y: Float) {
+        for (joint in joints) points[joint] = points[joint].copy(pictureX = pictureX, pictureY = pictureY, x = x, y = y)
+    }
+    // The hips are at 0, 0. The shoulders are to the left of them, and the knees to the right.
+    val trunk = Math.toRadians(180.0 + upright)
+    val thighs = trunk + Math.toRadians(hips.toDouble())
+    val shoulderX = 0.5f * cos(trunk).toFloat()
+    val shoulderY = 0.5f * sin(trunk).toFloat()
+    // The forearms stay upright on the floor, and the upper arms turn around the elbows.
+    val upperArm = asin((2 * height - 1).coerceIn(-1f, 1f))
+    put(listOf(LEFT_HIP, RIGHT_HIP), 0.55f, 0.7f, 0f, 0f)
+    put(listOf(LEFT_KNEE, RIGHT_KNEE), 0.75f, 0.75f, 0.4f * cos(thighs).toFloat(), 0.4f * sin(thighs).toFloat())
+    put(listOf(LEFT_SHOULDER, RIGHT_SHOULDER), 0.3f, 0.8f - 0.2f * height, shoulderX, shoulderY)
+    val elbowX = shoulderX + 0.3f * cos(upperArm)
+    val elbowY = shoulderY + 0.3f * sin(upperArm)
+    put(listOf(LEFT_ELBOW, RIGHT_ELBOW), 0.35f, 0.7f, elbowX, elbowY)
+    put(listOf(LEFT_WRIST, RIGHT_WRIST), 0.35f, 0.8f, elbowX, elbowY + 0.3f)
+    return bodyAt().copy(points = points)
+}
+
+/** The same body with some joints changed. */
+fun Body.with(vararg joints: Int, change: (BodyPoint) -> BodyPoint) =
+    copy(points = points.mapIndexed { number, point -> if (number in joints) change(point) else point })
 
 /** A tracker the tests control. It never looks at the picture. */
 class FakeBodyTracker : BodyTracker {

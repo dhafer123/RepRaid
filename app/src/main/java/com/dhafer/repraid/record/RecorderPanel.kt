@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhafer.repraid.R
+import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
@@ -57,12 +58,15 @@ private fun describe(state: RecorderState): String = when (state) {
     is RecorderState.Recording ->
         stringResource(R.string.record_running, state.seconds / 60, state.seconds % 60)
     is RecorderState.Saved -> stringResource(
-        R.string.record_saved,
+        when (state.exercise) {
+            Exercise.Squats -> R.string.record_saved
+            Exercise.PushUps -> R.string.record_saved_push_ups
+        },
         state.fileName,
         state.seconds / 60,
         state.seconds % 60,
         state.picturesPerSecond,
-        state.legsSeenPercent,
+        state.seenPercent,
     )
     RecorderState.Failed -> stringResource(R.string.record_failed)
 }

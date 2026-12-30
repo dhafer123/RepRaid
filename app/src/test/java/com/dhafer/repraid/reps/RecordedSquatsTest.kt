@@ -47,7 +47,7 @@ class RecordedSquatsTest {
         return pictures.mapNotNull { (timeMs, body) ->
             val waiting = countdown.stage != SetStage.Started
             val squat = meter.add(timeMs, body)
-            if (countdown.add(timeMs, body) == SetStage.Started && waiting) meter.rememberUpright()
+            if (countdown.add(timeMs, body) == SetStage.Started && waiting) meter.rememberStart()
             squat
         }
     }

@@ -15,6 +15,7 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyAt
 import com.dhafer.repraid.pose.bodyWithKnees
+import com.dhafer.repraid.pose.pushUpBody
 import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import java.time.LocalDateTime
@@ -113,7 +114,7 @@ class CameraScreenTest {
 
         compose.onNodeWithText("Stop").performClick()
         compose.waitUntilExactlyOneExists(
-            hasText("Saved workout-2026-12-29-200503.csv\n1:05, 0 per second, legs seen in 100%"),
+            hasText("Saved squats-2026-12-29-200503.csv\n1:05, 0 per second, legs seen in 100%"),
         )
         compose.onNodeWithText("Record").assertIsDisplayed()
     }
@@ -157,6 +158,31 @@ class CameraScreenTest {
         takeAndTrack(6_550)
         compose.waitUntilExactlyOneExists(hasText("Get in position"))
         compose.onNodeWithText("New set").assertDoesNotExist()
+    }
+
+    @Test
+    fun `one tap changes to push-ups and back`() {
+        tracker.bodyIn = { timeMs -> if (timeMs in 5_000..5_500) pushUpBody(height = 0.4f) else pushUpBody() }
+        showScreen()
+        compose.waitForIdle()
+
+        takeAndTrack(0)
+        compose.waitUntilExactlyOneExists(hasText("Do push-ups"))
+        compose.onNodeWithText("Do push-ups").performClick()
+        for (timeMs in 50L..1_000L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("Keep your arms straight until it starts."))
+        compose.onNodeWithText("Do squats").assertDoesNotExist()
+
+        for (timeMs in 1_050L..6_000L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("1"))
+        compose.onNodeWithText("push-up").assertIsDisplayed()
+        compose.onNodeWithText("Form 90").assertIsDisplayed()
+
+        compose.onNodeWithText("New set").performClick()
+        takeAndTrack(6_050)
+        compose.waitUntilExactlyOneExists(hasText("Do squats"))
+        compose.onNodeWithText("Do squats").performClick()
+        compose.waitUntilExactlyOneExists(hasText("Do push-ups"))
     }
 
     @Test

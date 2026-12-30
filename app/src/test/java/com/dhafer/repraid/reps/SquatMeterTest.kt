@@ -24,7 +24,7 @@ class SquatMeterTest {
     /** Stands still for the countdown. */
     private fun getReady(lean: Float = 0f) {
         stand(forMs = 3_000, lean = lean)
-        meter.rememberUpright()
+        meter.rememberStart()
     }
 
     private fun stand(forMs: Int = 1_000, lean: Float = 0f) {
@@ -148,7 +148,7 @@ class SquatMeterTest {
         )
         for (angle in List(20) { 155f } + List(20) { 60f } + List(20) { 155f }) {
             show(hideShoulders(bodyWithKnees(angle, angle)))
-            if (timeMs == 1_000L) meter.rememberUpright()
+            if (timeMs == 1_000L) meter.rememberStart()
         }
         assertNull(squats.single().extraLean)
         assertEquals(60f, squats.single().lowestKneeAngle, 0.5f)

@@ -34,9 +34,10 @@ import com.dhafer.repraid.record.RecorderPanel
 import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.BodyFrame
 import com.dhafer.repraid.reps.CountdownNumber
+import com.dhafer.repraid.reps.ExerciseSwitch
 import com.dhafer.repraid.reps.GetReadyHeader
+import com.dhafer.repraid.reps.RepCount
 import com.dhafer.repraid.reps.SetStage
-import com.dhafer.repraid.reps.SquatCount
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
@@ -53,7 +54,8 @@ fun CameraScreen(
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
     val tracking by viewModel.tracking.collectAsStateWithLifecycle()
     val stage by viewModel.stage.collectAsStateWithLifecycle()
-    val squats by viewModel.squats.collectAsStateWithLifecycle()
+    val exercise by viewModel.exercise.collectAsStateWithLifecycle()
+    val reps by viewModel.reps.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
 
@@ -89,7 +91,10 @@ fun CameraScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (getReady != null) GetReadyHeader(getReady)
+                if (getReady != null) GetReadyHeader(getReady, exercise)
+                if (getReady is SetStage.GetInPosition) {
+                    ExerciseSwitch(exercise, onChoose = viewModel::choose, modifier = Modifier.padding(top = 12.dp))
+                }
                 // The test tools make room for the countdown.
                 if (getReady !is SetStage.Countdown) {
                     TestTools(
@@ -102,7 +107,7 @@ fun CameraScreen(
             if (getReady is SetStage.Countdown) {
                 CountdownNumber(
                     seconds = getReady.seconds,
-                    // Where the squat count comes next, and next to the feet instead of on top of them.
+                    // Where the rep count comes next, and next to the feet instead of on top of them.
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .safeDrawingPadding()
@@ -110,8 +115,9 @@ fun CameraScreen(
                 )
             }
             if (stage == SetStage.Started) {
-                SquatCount(
-                    count = squats,
+                RepCount(
+                    exercise = exercise,
+                    count = reps,
                     form = form,
                     onNewSet = viewModel::startNewSet,
                     modifier = Modifier

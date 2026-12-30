@@ -2,33 +2,33 @@ package com.dhafer.repraid.reps
 
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.ViewProblem
-import com.dhafer.repraid.pose.viewProblem
 
 /** Where the player is in a set. */
 sealed interface SetStage {
-    /** Waiting until the whole body is in view. [problem] is what is still wrong. */
+    /** Waiting until the player is ready for the exercise. [problem] is what is still wrong. */
     data class GetInPosition(val problem: ViewProblem) : SetStage
 
-    /** The whole body is in view, and the set starts in [seconds]. */
+    /** The player is ready, and the set starts in [seconds]. */
     data class Countdown(val seconds: Int) : SetStage
 
-    /** The set has started, and squats count. */
+    /** The set has started, and reps count. */
     data object Started : SetStage
 }
 
 /**
- * Waits until the whole body is in view, then counts down from 3.
- * Leaving the view stops the countdown, and coming back starts it from 3 again.
+ * Waits until the player is in position for the [exercise], then counts down from 3.
+ * For squats, that is standing with the whole body in view. For push-ups, it is lying on straight arms.
+ * Leaving the position stops the countdown, and coming back starts it from 3 again.
  * It uses the times of the pictures instead of a clock, so tests can replay a recording.
  */
-class StartCountdown {
+class StartCountdown(private val exercise: Exercise = Exercise.Squats) {
 
     var stage: SetStage = SetStage.GetInPosition(ViewProblem.Nobody)
         private set
 
     private var lastPictureMs: Long? = null
 
-    /** Since when the whole body has been in view, and since when it hasn't. */
+    /** Since when the player has been in position, and since when they haven't. */
     private var inViewSinceMs: Long? = null
     private var outOfViewSinceMs: Long? = null
 
@@ -46,7 +46,7 @@ class StartCountdown {
         lastPictureMs = timeMs
         if (pictureGap) inViewSinceMs = null
 
-        val newProblem = body.viewProblem
+        val newProblem = exercise.problemWith(body)
         if (newProblem != problem) {
             problem = newProblem
             problemSinceMs = timeMs

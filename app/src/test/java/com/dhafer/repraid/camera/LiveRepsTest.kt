@@ -4,9 +4,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.pose.FakeBodyTracker
+import com.dhafer.repraid.pose.LEFT_WRIST
+import com.dhafer.repraid.pose.RIGHT_WRIST
+import com.dhafer.repraid.pose.ViewProblem
 import com.dhafer.repraid.pose.bodyWithKnees
+import com.dhafer.repraid.pose.pushUpBody
 import com.dhafer.repraid.pose.standingBody
+import com.dhafer.repraid.pose.with
 import com.dhafer.repraid.record.readWorkout
+import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.FormTip
 import com.dhafer.repraid.reps.SetStage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,7 +30,7 @@ import org.junit.runner.RunWith
 /** The whole way from a camera picture to the number on the screen. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
-class LiveSquatsTest {
+class LiveRepsTest {
 
     private val owner = object : LifecycleOwner {
         override val lifecycle: Lifecycle get() = error("The fake camera doesn't need it")
@@ -77,7 +83,7 @@ class LiveSquatsTest {
                 for (beforeMs in -4_000L until 0 step 50) camera.takePicture(beforeMs)
                 assertEquals(SetStage.Started, viewModel.stage.value)
                 pictures.forEach { camera.takePicture(it.timeMs) }
-                count = viewModel.squats.value
+                count = viewModel.reps.value
             }
             count
         }
@@ -92,9 +98,9 @@ class LiveSquatsTest {
 
         getReady()
         hold(60f)
-        assertEquals(0, viewModel.squats.value)
+        assertEquals(0, viewModel.reps.value)
         hold(155f)
-        assertEquals(1, viewModel.squats.value)
+        assertEquals(1, viewModel.reps.value)
     }
 
     @Test
@@ -119,6 +125,65 @@ class LiveSquatsTest {
         viewModel.startNewSet()
         hold(155f)
         assertNull(viewModel.form.value)
+    }
+
+    private var height = 1f
+
+    /** Holds the shoulders at this height for a while: 1 is with straight arms. */
+    private fun holdPushUp(shoulders: Float, forMs: Long = 500) {
+        height = shoulders
+        hold(kneeAngle, forMs)
+    }
+
+    @Test
+    fun `push-ups are counted and scored after they are chosen`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { pushUpBody(height) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        holdPushUp(1f, forMs = 5_000)
+        holdPushUp(0.4f)
+        holdPushUp(1f)
+        assertEquals(0, viewModel.reps.value) // It still counts squats.
+
+        viewModel.choose(Exercise.PushUps)
+        holdPushUp(1f, forMs = 4_000)
+        assertEquals(SetStage.Started, viewModel.stage.value)
+        holdPushUp(0.4f)
+        holdPushUp(1f)
+        assertEquals(1, viewModel.reps.value)
+        assertEquals(90, viewModel.form.value?.points) // Deep and straight, but it was a drop.
+
+        holdPushUp(0.68f)
+        holdPushUp(1f)
+        assertEquals(2, viewModel.reps.value)
+        assertEquals(FormTip.GoLower, viewModel.form.value?.tip)
+
+        viewModel.choose(Exercise.Squats)
+        assertEquals(Exercise.Squats, viewModel.exercise.value)
+        holdPushUp(1f, forMs = 50)
+        assertEquals(0, viewModel.reps.value)
+        assertTrue(viewModel.stage.value is SetStage.GetInPosition)
+    }
+
+    @Test
+    fun `getting ready close to the phone doesn't count or change anything`() = runTest(UnconfinedTestDispatcher()) {
+        var isClose = true
+        // So close that everything is twice as big and the hands are below the picture.
+        val close = pushUpBody(height = 2f).with(LEFT_WRIST, RIGHT_WRIST) { it.copy(pictureY = 1.1f) }
+        tracker.bodyIn = { if (isClose) close else pushUpBody(height) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        viewModel.choose(Exercise.PushUps)
+        hold(kneeAngle, forMs = 2_000)
+        assertEquals(SetStage.GetInPosition(ViewProblem.TooClose), viewModel.stage.value)
+
+        isClose = false
+        holdPushUp(1f, forMs = 15_000)
+        assertEquals(SetStage.Started, viewModel.stage.value)
+        assertEquals(0, viewModel.reps.value)
+        holdPushUp(0.4f)
+        holdPushUp(1f)
+        assertEquals(1, viewModel.reps.value)
     }
 
     @Test
@@ -151,7 +216,7 @@ class LiveSquatsTest {
             hold(155f)
             liftsLeft = !liftsLeft
         }
-        assertEquals(0, viewModel.squats.value)
+        assertEquals(0, viewModel.reps.value)
     }
 
     @Test
@@ -161,14 +226,14 @@ class LiveSquatsTest {
         backgroundScope.launch { viewModel.runCamera(owner) }
         getReady()
         repeat(3) { squat() }
-        assertEquals(3, viewModel.squats.value)
+        assertEquals(3, viewModel.reps.value)
 
         viewModel.startNewSet()
         hold(155f)
-        assertEquals(0, viewModel.squats.value)
+        assertEquals(0, viewModel.reps.value)
         getReady()
         squat()
-        assertEquals(1, viewModel.squats.value)
+        assertEquals(1, viewModel.reps.value)
     }
 
     @Test
@@ -182,7 +247,7 @@ class LiveSquatsTest {
         viewModel.startNewSet() // Bending down to the phone to tap the button.
         hold(60f)
         getReady()
-        assertEquals(0, viewModel.squats.value)
+        assertEquals(0, viewModel.reps.value)
     }
 
     @Test
@@ -198,9 +263,9 @@ class LiveSquatsTest {
         timeMs += 5_000
         backgroundScope.launch { viewModel.runCamera(owner) }
         hold(155f)
-        assertEquals(2, viewModel.squats.value) // The half squat is forgotten.
+        assertEquals(2, viewModel.reps.value) // The half squat is forgotten.
         squat()
-        assertEquals(3, viewModel.squats.value)
+        assertEquals(3, viewModel.reps.value)
     }
 
     @Test
@@ -214,9 +279,9 @@ class LiveSquatsTest {
         assertTrue(viewModel.stage.value is SetStage.Countdown)
         getReady()
         assertEquals(SetStage.Started, viewModel.stage.value)
-        assertEquals(0, viewModel.squats.value)
+        assertEquals(0, viewModel.reps.value)
         squat()
-        assertEquals(1, viewModel.squats.value)
+        assertEquals(1, viewModel.reps.value)
     }
 
     @Test
@@ -228,7 +293,7 @@ class LiveSquatsTest {
         hold(155f, forMs = 3_500)
         assertEquals(SetStage.Countdown(1), viewModel.stage.value) // The next picture starts the set.
         squat()
-        assertEquals(1, viewModel.squats.value)
+        assertEquals(1, viewModel.reps.value)
     }
 
     @Test

@@ -23,11 +23,17 @@ import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
 /**
- * How many squats the player did, big enough to read from 2 meters away.
+ * How many reps the player did, big enough to read from 2 meters away.
  * [form] is the score of the last one, with a tip when it could be better.
  */
 @Composable
-fun SquatCount(count: Int, form: FormScore?, onNewSet: () -> Unit, modifier: Modifier = Modifier) {
+fun RepCount(
+    exercise: Exercise,
+    count: Int,
+    form: FormScore?,
+    onNewSet: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier) {
         form?.tip?.let { tip ->
             OutlinedText(
@@ -35,18 +41,19 @@ fun SquatCount(count: Int, form: FormScore?, onNewSet: () -> Unit, modifier: Mod
                     when (tip) {
                         FormTip.GoLower -> R.string.tip_go_lower
                         FormTip.ChestUp -> R.string.tip_chest_up
+                        FormTip.StraightBody -> R.string.tip_straight_body
                         FormTip.SlowDown -> R.string.tip_slow_down
                     },
                 ),
                 style = MaterialTheme.typography.displaySmall,
             )
         }
-        CountAndScore(count, form?.points, onNewSet)
+        CountAndScore(exercise, count, form?.points, onNewSet)
     }
 }
 
 @Composable
-private fun CountAndScore(count: Int, score: Int?, onNewSet: () -> Unit) {
+private fun CountAndScore(exercise: Exercise, count: Int, score: Int?, onNewSet: () -> Unit) {
     // Three digits need smaller letters to leave room for the button.
     val numberSize = (if (count < 100) 170.dp else 125.dp).asTextSize()
     Row(
@@ -62,7 +69,13 @@ private fun CountAndScore(count: Int, score: Int?, onNewSet: () -> Unit) {
         )
         Column(Modifier.padding(bottom = 28.dp)) {
             OutlinedText(
-                text = pluralStringResource(R.plurals.squats, count),
+                text = pluralStringResource(
+                    when (exercise) {
+                        Exercise.Squats -> R.plurals.squats
+                        Exercise.PushUps -> R.plurals.push_ups
+                    },
+                    count,
+                ),
                 style = MaterialTheme.typography.displaySmall,
                 color = LocalHeroColors.current.light,
             )
@@ -78,6 +91,16 @@ private fun CountAndScore(count: Int, score: Int?, onNewSet: () -> Unit) {
     }
 }
 
+/** Changes between the two exercises. Only until the set up screen (4.3) asks for the exercise. */
+@Composable
+fun ExerciseSwitch(exercise: Exercise, onChoose: (Exercise) -> Unit, modifier: Modifier = Modifier) {
+    val (other, text) = when (exercise) {
+        Exercise.Squats -> Exercise.PushUps to R.string.do_push_ups
+        Exercise.PushUps -> Exercise.Squats to R.string.do_squats
+    }
+    SlantedButton(text = stringResource(text), onClick = { onChoose(other) }, modifier = modifier)
+}
+
 /** The colors of the hits in the fight: gold for a critical one, red for a weak one. */
 private fun scoreColor(score: Int) = when {
     score >= FormScore.CLEAN -> Critical
@@ -87,18 +110,18 @@ private fun scoreColor(score: Int) = when {
 
 @Preview(widthDp = 384)
 @Composable
-private fun SquatCountPreview() {
-    RepRaidTheme { SquatCount(count = 12, form = FormScore(98, tip = null), onNewSet = {}) }
+private fun RepCountPreview() {
+    RepRaidTheme { RepCount(Exercise.Squats, count = 12, form = FormScore(98, tip = null), onNewSet = {}) }
 }
 
 @Preview(widthDp = 384)
 @Composable
-private fun SquatCountTipPreview() {
-    RepRaidTheme { SquatCount(count = 12, form = FormScore(58, FormTip.GoLower), onNewSet = {}) }
+private fun RepCountTipPreview() {
+    RepRaidTheme { RepCount(Exercise.PushUps, count = 12, form = FormScore(80, FormTip.StraightBody), onNewSet = {}) }
 }
 
 @Preview(widthDp = 360, fontScale = 1.5f)
 @Composable
-private fun SquatCountLongPreview() {
-    RepRaidTheme { SquatCount(count = 100, form = FormScore(80, FormTip.ChestUp), onNewSet = {}) }
+private fun RepCountLongPreview() {
+    RepRaidTheme { RepCount(Exercise.PushUps, count = 100, form = FormScore(58, FormTip.GoLower), onNewSet = {}) }
 }

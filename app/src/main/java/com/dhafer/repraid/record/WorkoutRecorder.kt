@@ -2,6 +2,7 @@ package com.dhafer.repraid.record
 
 import android.util.Log
 import com.dhafer.repraid.pose.Body
+import com.dhafer.repraid.reps.Exercise
 import java.io.File
 import java.io.IOException
 import java.time.LocalDateTime
@@ -28,7 +29,9 @@ sealed interface RecorderState {
         val fileName: String,
         val seconds: Int,
         val picturesPerSecond: Int,
-        val legsSeenPercent: Int,
+        val exercise: Exercise,
+        /** In how many pictures the legs were seen, or the arms for push-ups. */
+        val seenPercent: Int,
     ) : RecorderState
 
     /** The file couldn't be written, for example because the phone is full. */
@@ -51,15 +54,15 @@ class WorkoutRecorder(
     @Volatile
     private var waiting: Channel<WorkoutPicture>? = null
 
-    /** Records into a new file until [stop]. If [scope] ends first, the file keeps what it has. */
-    fun start(scope: CoroutineScope) {
+    /** Records the [exercise] into a new file until [stop]. If [scope] ends first, the file keeps what it has. */
+    fun start(scope: CoroutineScope, exercise: Exercise) {
         if (_state.value is RecorderState.Recording) return
         val pictures = Channel<WorkoutPicture>(Channel.UNLIMITED)
         waiting = pictures
         _state.value = RecorderState.Recording(seconds = 0)
         scope.launch(dispatcher) {
             _state.value = try {
-                write(pictures)
+                write(pictures, exercise)
             } catch (e: IOException) {
                 Log.e(TAG, "The recording couldn't be saved", e)
                 RecorderState.Failed
@@ -79,11 +82,15 @@ class WorkoutRecorder(
         waiting?.close()
     }
 
-    private suspend fun write(pictures: ReceiveChannel<WorkoutPicture>): RecorderState {
+    private suspend fun write(pictures: ReceiveChannel<WorkoutPicture>, exercise: Exercise): RecorderState {
         folder.mkdirs()
-        val file = File(folder, "workout-${now().format(NameFormat)}.csv")
+        val name = when (exercise) {
+            Exercise.Squats -> "squats"
+            Exercise.PushUps -> "push-ups"
+        }
+        val file = File(folder, "$name-${now().format(NameFormat)}.csv")
         var count = 0
-        var legsSeen = 0
+        var seen = 0
         var startMs = 0L
         var lengthMs = 0L
 
@@ -94,7 +101,11 @@ class WorkoutRecorder(
                 lengthMs = timeMs - startMs
                 out.append(csvLine(lengthMs, body)).append('\n')
                 count++
-                if (body?.legSeen == true) legsSeen++
+                val bodySeen = when (exercise) {
+                    Exercise.Squats -> body?.legSeen
+                    Exercise.PushUps -> body?.armSeen
+                }
+                if (bodySeen == true) seen++
                 _state.value = RecorderState.Recording(seconds = (lengthMs / 1_000).toInt())
             }
         }
@@ -107,7 +118,8 @@ class WorkoutRecorder(
             seconds = (lengthMs / 1_000).toInt(),
             // Three pictures have two gaps between them, so count the gaps.
             picturesPerSecond = if (lengthMs == 0L) 0 else ((count - 1) * 1_000L / lengthMs).toInt(),
-            legsSeenPercent = legsSeen * 100 / count,
+            exercise = exercise,
+            seenPercent = seen * 100 / count,
         )
     }
 

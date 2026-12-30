@@ -18,7 +18,7 @@ data class Direction(val x: Float, val y: Float, val z: Float) {
     private val length get() = sqrt(x * x + y * y + z * z)
 }
 
-private fun BodyPoint.directionTo(other: BodyPoint) = Direction(other.x - x, other.y - y, other.z - z)
+internal fun BodyPoint.directionTo(other: BodyPoint) = Direction(other.x - x, other.y - y, other.z - z)
 
 /** The angle at [joint] between its two neighbors, in degrees: 180 is straight. Uses the places in the room. */
 fun jointAngle(from: BodyPoint, joint: BodyPoint, to: BodyPoint): Float =
@@ -34,7 +34,7 @@ val Body.kneeAngle: Float?
         angleIfSeen(RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE),
     ).maxOrNull()
 
-private fun Body.angleIfSeen(from: Int, joint: Int, to: Int): Float? =
+internal fun Body.angleIfSeen(from: Int, joint: Int, to: Int): Float? =
     if (seen(from, joint, to)) jointAngle(points[from], points[joint], points[to]) else null
 
 /**
@@ -42,8 +42,8 @@ private fun Body.angleIfSeen(from: Int, joint: Int, to: Int): Float? =
  * It always uses both sides, so it doesn't jump when one arm hides a shoulder for a moment.
  */
 val Body.trunk: Direction?
-    get() = if (seen(LEFT_SHOULDER, LEFT_HIP) || seen(RIGHT_SHOULDER, RIGHT_HIP)) {
-        points[LEFT_HIP].directionTo(points[LEFT_SHOULDER]) + points[RIGHT_HIP].directionTo(points[RIGHT_SHOULDER])
-    } else {
-        null
-    }
+    get() = if (seen(LEFT_SHOULDER, LEFT_HIP) || seen(RIGHT_SHOULDER, RIGHT_HIP)) guessedTrunk else null
+
+/** Like [trunk], but also when the model only guesses where the hips are. */
+internal val Body.guessedTrunk: Direction
+    get() = points[LEFT_HIP].directionTo(points[LEFT_SHOULDER]) + points[RIGHT_HIP].directionTo(points[RIGHT_SHOULDER])

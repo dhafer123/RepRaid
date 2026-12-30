@@ -11,6 +11,9 @@ enum class ViewProblem {
     /** Part of the body is at the side of the picture, where tall screens don't show it. */
     ToTheSide,
 
+    /** The player isn't in a push-up with straight arms. Squats don't have this one. */
+    NotInPushUp,
+
     /** The body is in the picture, but something covers it or it is too dark. */
     Hidden,
 }
@@ -47,6 +50,37 @@ val Body?.viewProblem: ViewProblem?
             offLeft && offRight -> ViewProblem.TooClose
             offLeft || offRight -> ViewProblem.ToTheSide
             !oneSideSeen -> ViewProblem.Hidden
+            else -> null
+        }
+    }
+
+private val ShouldersToHips = listOf(
+    LEFT_SHOULDER, RIGHT_SHOULDER,
+    LEFT_ELBOW, RIGHT_ELBOW,
+    LEFT_WRIST, RIGHT_WRIST,
+    LEFT_HIP, RIGHT_HIP,
+)
+
+/**
+ * The same for push-ups: what keeps the player from starting them, or null when nothing does.
+ *
+ * A lying body is too wide for a tall screen, so here it may use the whole camera picture, also the
+ * sides that the screen cuts off. The legs don't matter: seen from the front, the body hides them.
+ */
+val Body?.pushUpProblem: ViewProblem?
+    get() {
+        if (this == null) return ViewProblem.Nobody
+        // First, because moving back doesn't help somebody who is still standing.
+        if (!inPushUpPosition) return ViewProblem.NotInPushUp
+        val joints = ShouldersToHips.map { points[it] }
+        val offLeft = joints.any { it.pictureX < 0f }
+        val offRight = joints.any { it.pictureX > 1f }
+        return when {
+            joints.any { it.pictureY !in 0f..1f } -> ViewProblem.TooClose
+            offLeft && offRight -> ViewProblem.TooClose
+            offLeft || offRight -> ViewProblem.ToTheSide
+            !armSeen -> ViewProblem.Hidden
+            !armsStraight -> ViewProblem.NotInPushUp
             else -> null
         }
     }

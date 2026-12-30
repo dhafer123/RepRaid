@@ -59,6 +59,43 @@ class FormScoreTest {
         assertEquals(FormScore(0, FormTip.GoLower), score(Squat(110f, extraLean = 70f, goingDownMs = 100)))
     }
 
+    private val cleanPushUp = PushUp(lowestShoulders = 40f, hipAngle = 170f, goingDownMs = 700)
+
+    private fun score(pushUp: PushUp) = pushUp.score()
+
+    @Test
+    fun `a clean push-up gets 100 and no tip`() {
+        assertEquals(FormScore(100, tip = null), score(cleanPushUp))
+    }
+
+    @Test
+    fun `push-up depth is worth 70 points, from 57 to 70 percent`() {
+        assertEquals(100, score(cleanPushUp.copy(lowestShoulders = 57f)).points)
+        assertEquals(FormScore(65, FormTip.GoLower), score(cleanPushUp.copy(lowestShoulders = 63.5f)))
+        assertEquals(FormScore(30, FormTip.GoLower), score(cleanPushUp.copy(lowestShoulders = 70f)))
+    }
+
+    @Test
+    fun `a straight body is worth 20 points, from 155 to 140 degrees`() {
+        assertEquals(100, score(cleanPushUp.copy(hipAngle = 155f)).points)
+        assertEquals(90, score(cleanPushUp.copy(hipAngle = 147.5f)).points)
+        assertEquals(FormScore(80, FormTip.StraightBody), score(cleanPushUp.copy(hipAngle = 140f)))
+        assertEquals(100, score(cleanPushUp.copy(hipAngle = null)).points)
+    }
+
+    @Test
+    fun `push-up control is worth 10 points, from 400 to 200 milliseconds`() {
+        assertEquals(100, score(cleanPushUp.copy(goingDownMs = 400)).points)
+        assertEquals(95, score(cleanPushUp.copy(goingDownMs = 300)).points)
+        assertEquals(90, score(cleanPushUp.copy(goingDownMs = 100)).points)
+    }
+
+    @Test
+    fun `any rep is scored by the rules of its own exercise`() {
+        val reps = listOf<Rep>(clean, cleanPushUp.copy(lowestShoulders = 70f))
+        assertEquals(listOf(100, 30), reps.map { it.score().points })
+    }
+
     @Test
     fun `there is a tip exactly when the score is below 85`() {
         for (tenths in 600..1_140) {

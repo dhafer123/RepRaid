@@ -3,6 +3,7 @@ package com.dhafer.repraid.reps
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.ViewProblem
 import com.dhafer.repraid.pose.bodyAt
+import com.dhafer.repraid.pose.pushUpBody
 import com.dhafer.repraid.pose.standingBody
 import com.dhafer.repraid.record.readWorkout
 import com.dhafer.repraid.reps.SetStage.Countdown
@@ -46,6 +47,18 @@ class StartCountdownTest {
         show(inView, forMs = 1_950)
         assertEquals(Countdown(1), countdown.stage)
         show(inView, forMs = 50)
+        assertEquals(Started, countdown.stage)
+    }
+
+    @Test
+    fun `push-ups start on straight arms, and only there`() {
+        for (body in listOf(inView, pushUpBody(height = 0.5f), pushUpBody(hips = 85f))) {
+            val countdown = StartCountdown(Exercise.PushUps)
+            for (time in 0L..10_000L step 50) countdown.add(time, body)
+            assertEquals(GetInPosition(ViewProblem.NotInPushUp), countdown.stage)
+        }
+        val countdown = StartCountdown(Exercise.PushUps)
+        for (time in 0L..3_500L step 50) countdown.add(time, pushUpBody())
         assertEquals(Started, countdown.stage)
     }
 

@@ -29,6 +29,10 @@ data class Body(val timeMs: Long, val points: List<BodyPoint>, val pictureRatio:
     val legSeen: Boolean
         get() = seen(LEFT_HIP, LEFT_KNEE, LEFT_ANKLE) || seen(RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE)
 
+    /** True when at least one whole arm can be seen. */
+    val armSeen: Boolean
+        get() = seen(LEFT_SHOULDER, LEFT_ELBOW, LEFT_WRIST) || seen(RIGHT_SHOULDER, RIGHT_ELBOW, RIGHT_WRIST)
+
     internal fun seen(vararg joints: Int) = joints.all { points[it].visibility >= MIN_VISIBILITY }
 }
 

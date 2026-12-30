@@ -1,21 +1,28 @@
 package com.dhafer.repraid.reps
 
 /** Counts squats from the knee angle. Standing is about 150 to 165 degrees, a deep squat 40 to 75. */
-fun squatCounter() = RepCounter(downAngle = 115f, upAngle = 140f)
+fun squatCounter() = RepCounter(downAt = 115f, upAt = 140f)
 
 /**
- * Counts how often a joint bends to [downAngle] and comes back to [upAngle], in degrees.
- * A rep counts on the way up. Between the two angles nothing changes, so a wobble halfway,
+ * Counts push-ups from the height of the shoulders, where 100 is with straight arms.
+ * An elbow bent to 90 degrees is about 50, and one bent to 115 degrees about 70.
+ */
+fun pushUpCounter() = RepCounter(downAt = 70f, upAt = 80f)
+
+/**
+ * Counts how often the player goes down to [downAt] and comes back up to [upAt].
+ * It takes any number that gets smaller on the way down, such as the angle of a joint.
+ * A rep counts on the way up. Between the two numbers nothing changes, so a wobble halfway,
  * or a small bounce at the bottom, isn't a second rep.
  */
-class RepCounter(private val downAngle: Float, val upAngle: Float) {
+class RepCounter(private val downAt: Float, val upAt: Float) {
 
     private enum class Position { Up, Down }
 
     var count = 0
         private set
 
-    /** Where the player is. Null until they stand, so getting up from the floor isn't a rep. */
+    /** Where the player is. Null until they are up, so getting up from the floor isn't a rep. */
     private var position: Position? = null
 
     /** True from the way down until the rep counts. */
@@ -27,22 +34,22 @@ class RepCounter(private val downAngle: Float, val upAngle: Float) {
 
     private var lastSeenMs: Long? = null
 
-    /** Adds the [angle] in the picture taken at [timeMs], null when the joint is hidden. Returns the count. */
-    fun add(timeMs: Long, angle: Float?): Int {
+    /** Adds how high the player is at [timeMs], null when that can't be seen. Returns the count. */
+    fun add(timeMs: Long, height: Float?): Int {
         val lastSeen = lastSeenMs
         if (lastSeen != null && timeMs - lastSeen > FORGET_AFTER_MS) {
             position = null
             candidate = null
         }
-        if (angle == null) {
+        if (height == null) {
             candidate = null
             return count
         }
         lastSeenMs = timeMs
 
         val shown = when {
-            angle <= downAngle -> Position.Down
-            angle >= upAngle -> Position.Up
+            height <= downAt -> Position.Down
+            height >= upAt -> Position.Up
             else -> null
         }
         if (shown != candidate) {
