@@ -52,6 +52,7 @@ class CameraScreenTest {
     private val problemText by lazy { compose.activity.getString(R.string.camera_problem_body) }
 
     private var wentBack = false
+    private var wentHome = false
     private val effects = FakeFightEffects()
 
     private fun showScreen(
@@ -63,6 +64,7 @@ class CameraScreenTest {
                 viewModel = viewModel { CameraViewModel(camera, exercise, recorder = recorder) { tracker } },
                 hero = Hero.Male,
                 onBack = { wentBack = true },
+                onHome = { wentHome = true },
                 effects = effects,
             )
         }
@@ -207,8 +209,9 @@ class CameraScreenTest {
         compose.onNodeWithText("0 / 500").assertIsDisplayed()
         assertEquals(1, effects.victories)
         compose.onNodeWithText("You beat Snooze Slime with 18 squats.").assertIsDisplayed()
-        compose.onNodeWithText("Back to set up").performScrollTo().performClick()
-        assertTrue(wentBack)
+        compose.onNodeWithText("Back home").performScrollTo().performClick()
+        assertTrue(wentHome)
+        assertFalse(wentBack)
 
         compose.onNodeWithText("Fight again").performScrollTo().performClick()
         takeAndTrack(21_950)

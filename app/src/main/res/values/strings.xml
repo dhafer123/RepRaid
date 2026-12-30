@@ -22,6 +22,16 @@
     <string name="choose_hero_chosen">Chosen</string>
     <string name="choose_hero_continue">Continue</string>
 
+    <!-- Between the hero and the boss, as on a poster. -->
+    <string name="home_versus">VS</string>
+    <string name="home_boss_health">%1$d health</string>
+    <string name="home_all_bosses">All bosses</string>
+    <string name="home_fight">Fight</string>
+
+    <string name="bosses_title">Bosses</string>
+    <string name="bosses_ready">Ready to fight</string>
+    <string name="bosses_fight">Fight %1$s</string>
+
     <string name="set_up_title">Pick your attack</string>
     <string name="exercise_squats">Squats</string>
     <string name="exercise_push_ups">Push-ups</string>
@@ -91,6 +101,7 @@
         <item quantity="other">You beat %2$s with %1$d push-ups.</item>
     </plurals>
     <string name="fight_again">Fight again</string>
+    <string name="back_home">Back home</string>
 
     <string name="record_start">Record</string>
     <string name="record_stop">Stop</string>

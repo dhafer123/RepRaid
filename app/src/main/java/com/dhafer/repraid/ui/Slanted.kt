@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -49,12 +50,14 @@ fun SlantedButton(
     modifier: Modifier = Modifier,
     icon: Painter? = null,
     color: Color = MaterialTheme.colorScheme.primary,
+    textColor: Color = MaterialTheme.colorScheme.onPrimary,
     border: BorderStroke? = null,
+    style: TextStyle = MaterialTheme.typography.headlineMedium,
 ) {
     Button(
         onClick = onClick,
         shape = SlantedShape(slant = 17.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color),
+        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = textColor),
         border = border,
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
         modifier = modifier.heightIn(min = 52.dp),
@@ -64,7 +67,7 @@ fun SlantedButton(
             Icon(painter = icon, contentDescription = null, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(12.dp))
         }
-        Text(text = text, style = MaterialTheme.typography.headlineMedium)
+        Text(text = text, style = style)
     }
 }
 

@@ -34,7 +34,7 @@ fun Victory(
     exercise: Exercise,
     reps: Int,
     onFightAgain: () -> Unit,
-    onBack: () -> Unit,
+    onHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -67,12 +67,12 @@ fun Victory(
             style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading), // Lines of even length.
         )
         SlantedButton(text = stringResource(R.string.fight_again), onClick = onFightAgain)
-        SlantedButton(text = stringResource(R.string.back_to_set_up), onClick = onBack, color = Paper)
+        SlantedButton(text = stringResource(R.string.back_home), onClick = onHome, color = Paper)
     }
 }
 
 @Preview(widthDp = 384, heightDp = 520)
 @Composable
 private fun VictoryPreview() {
-    RepRaidTheme { Victory(R.string.boss_snooze_slime, Exercise.Squats, reps = 24, onFightAgain = {}, onBack = {}) }
+    RepRaidTheme { Victory(R.string.boss_snooze_slime, Exercise.Squats, reps = 24, onFightAgain = {}, onHome = {}) }
 }

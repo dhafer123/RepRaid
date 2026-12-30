@@ -83,7 +83,10 @@ import java.io.File
 fun CameraScreen(
     viewModel: CameraViewModel,
     hero: Hero,
+    /** Back to the set up. */
     onBack: () -> Unit,
+    /** After a won fight. */
+    onHome: () -> Unit,
     modifier: Modifier = Modifier,
     settings: EffectSettings = rememberEffectSettings(),
     effects: FightEffects = rememberFightEffects(settings),
@@ -136,7 +139,7 @@ fun CameraScreen(
         }
         when {
             hasProblem -> CameraProblem()
-            isFighting -> FightLayer(viewModel, strike, hero, tracking, onBack, onPanelHeight = { panelHeight = it })
+            isFighting -> FightLayer(viewModel, strike, hero, tracking, onHome, onPanelHeight = { panelHeight = it })
             else -> GetReadyLayer(viewModel, stage, strike.shownFight, tracking, onBack)
         }
         // Also before the fight, because then the player is still close enough to tap.
@@ -211,7 +214,7 @@ private fun BoxScope.FightLayer(
     strike: Strike,
     hero: Hero,
     tracking: Tracking,
-    onBack: () -> Unit,
+    onHome: () -> Unit,
     onPanelHeight: (Dp) -> Unit,
 ) {
     val reps by viewModel.reps.collectAsStateWithLifecycle()
@@ -236,7 +239,7 @@ private fun BoxScope.FightLayer(
                 exercise = viewModel.exercise,
                 reps = reps,
                 onFightAgain = viewModel::startNewFight,
-                onBack = onBack,
+                onHome = onHome,
             )
         } else if (BuildConfig.DEBUG || tracking !is Tracking.Running) {
             // Players only need to know when it doesn't run.

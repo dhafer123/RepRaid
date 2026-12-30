@@ -2,8 +2,11 @@ package com.dhafer.repraid
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -11,17 +14,24 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.camera.CameraScreen
+import com.dhafer.repraid.camera.CameraViewModel
+import com.dhafer.repraid.camera.FakeFrontCamera
+import com.dhafer.repraid.fight.FakeFightEffects
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
+import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.ui.theme.FemaleHeroColors
 import com.dhafer.repraid.ui.theme.HeroColors
 import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -31,7 +41,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** From the set up to the camera and back. The camera is only a text here. */
+/** Through the whole app and back. The camera is only a text and two buttons here, except in the last test. */
 @RunWith(AndroidJUnit4::class)
 class RepRaidAppTest {
 
@@ -59,12 +69,16 @@ class RepRaidAppTest {
 
     private val app = @Composable {
         RepRaidTheme {
-            RepRaidApp { hero, exercise, _ ->
-                cameraHero = hero
+            RepRaidApp { visit ->
+                cameraHero = visit.hero
                 heroColors = LocalHeroColors.current
-                val set = viewModel { FakeSet(exercise) }
+                val set = viewModel { FakeSet(visit.exercise) }
                 if (sets.lastOrNull() !== set) sets += set
-                Text("Camera for ${set.exercise}")
+                Column {
+                    Text("Camera for ${set.exercise}")
+                    Button(onClick = visit.onBack) { Text("Back to set up") }
+                    Button(onClick = visit.onHome) { Text("Back home") }
+                }
             }
         }
     }
@@ -80,11 +94,11 @@ class RepRaidAppTest {
         assertNull(HeroStore(compose.activity).hero) // Only "Continue" saves it.
 
         compose.onNodeWithText("Continue").performClick()
-        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+        assertHome()
 
         compose.activityRule.scenario.recreate()
         compose.activityRule.scenario.onActivity { it.setContent(content = app) }
-        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+        assertHome()
         assertEquals(Hero.Female, HeroStore(compose.activity).hero)
     }
 
@@ -92,6 +106,7 @@ class RepRaidAppTest {
     fun `the camera has the chosen hero and their colors`() {
         HeroStore(compose.activity).hero = Hero.Female
         compose.setContent(app)
+        openSetUp()
         compose.onNodeWithText("Open camera").performClick()
         compose.waitForIdle()
         assertEquals(Hero.Female, cameraHero)
@@ -101,6 +116,7 @@ class RepRaidAppTest {
     @Test
     fun `choosing an exercise changes the steps`() {
         compose.setContent(app)
+        openSetUp()
         compose.onNodeWithText("Squats").assertIsSelected()
         compose.onNodeWithText("Push-ups").assertIsNotSelected()
         compose.onNodeWithText("Face the phone, with your whole body in view.").performScrollTo().assertIsDisplayed()
@@ -116,17 +132,20 @@ class RepRaidAppTest {
     @Test
     fun `the camera opens for the chosen exercise, and going back keeps the choice`() {
         compose.setContent(app)
+        openSetUp()
         compose.onNodeWithText("Push-ups").performClick()
         compose.onNodeWithText("Open camera").performClick()
         compose.onNodeWithText("Camera for PushUps").assertIsDisplayed()
 
         goBack()
+        compose.onNodeWithText("Open camera").assertIsDisplayed()
         compose.onNodeWithText("Push-ups").assertIsSelected()
     }
 
     @Test
     fun `every visit to the camera is a new set`() {
         compose.setContent(app)
+        openSetUp()
         compose.onNodeWithText("Open camera").performClick()
         compose.waitForIdle()
         goBack()
@@ -143,6 +162,7 @@ class RepRaidAppTest {
     fun `turning the phone keeps the camera open and the set going`() {
         // Like the real activity, which sets its content again after each turn.
         compose.activityRule.scenario.onActivity { it.setContent(content = app) }
+        openSetUp()
         compose.onNodeWithText("Push-ups").performClick()
         compose.onNodeWithText("Open camera").performClick()
         compose.waitForIdle()
@@ -153,8 +173,120 @@ class RepRaidAppTest {
         assertSame(sets.first(), sets.last())
     }
 
+    @Test
+    fun `home shows the hero's opponent`() {
+        compose.setContent(app)
+        assertHome()
+        compose.onNodeWithText("Snooze Slime").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("500 health").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `through every screen, and back one by one`() {
+        compose.setContent(app)
+        compose.onNodeWithText("All bosses").performClick()
+        compose.onNodeWithText("Ready to fight").assertIsDisplayed()
+        compose.onNodeWithText("Fight Snooze Slime").performClick()
+        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Camera for Squats").assertIsDisplayed()
+
+        goBack()
+        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+        goBack()
+        compose.onNodeWithText("Ready to fight").assertIsDisplayed()
+        goBack()
+        assertHome()
+        assertFalse(compose.activity.isFinishing)
+        goBack() // Out of the app.
+        assertTrue(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `the button in the camera leads back to the set up`() {
+        compose.setContent(app)
+        openSetUp()
+        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Back to set up").performClick()
+        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+        goBack()
+        assertHome()
+    }
+
+    @Test
+    fun `after a fight, home is one tap away and nothing stays open`() {
+        compose.setContent(app)
+        compose.onNodeWithText("All bosses").performClick()
+        compose.onNodeWithText("Fight Snooze Slime").performClick()
+        compose.onNodeWithText("Push-ups").performClick()
+        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Back home").performClick()
+        assertHome()
+        assertTrue(sets.single().isCleared)
+
+        openSetUp()
+        compose.onNodeWithText("Push-ups").assertIsSelected() // The next fight starts with the same exercise.
+        goBack()
+        assertHome()
+        goBack()
+        assertTrue(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `a double tap opens a screen once`() {
+        compose.setContent(app)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Fight").performClick()
+        compose.mainClock.advanceTimeBy(60) // The next screen is already coming in.
+        compose.onNodeWithText("Pick your attack").assertExists()
+        compose.onNodeWithText("Fight").performSemanticsAction(SemanticsActions.OnClick)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+        goBack()
+        assertHome()
+    }
+
+    @Test
+    fun `the real camera screen starts the camera once, and stops it on the way back`() {
+        val camera = FakeFrontCamera()
+        compose.setContent {
+            RepRaidApp { visit ->
+                CameraScreen(
+                    viewModel = viewModel { CameraViewModel(camera, visit.exercise) { FakeBodyTracker() } },
+                    hero = visit.hero,
+                    onBack = visit.onBack,
+                    onHome = visit.onHome,
+                    effects = FakeFightEffects(),
+                )
+            }
+        }
+        openSetUp()
+        assertEquals(0, camera.starts)
+        compose.onNodeWithText("Open camera").performClick()
+        compose.waitForIdle()
+        assertEquals(1, camera.starts)
+        assertEquals(1, camera.running)
+
+        goBack()
+        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+        assertEquals(0, camera.running)
+    }
+
+    private fun assertHome() {
+        compose.onNodeWithText("Rep Raid").assertIsDisplayed()
+        compose.onNodeWithText("Fight").assertIsDisplayed()
+        compose.onNodeWithText("Pick your attack").assertDoesNotExist()
+    }
+
+    private fun openSetUp() {
+        compose.onNodeWithText("Fight").performClick()
+        compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+    }
+
+    /** The phone's own back button or gesture. */
     private fun goBack() {
+        compose.waitForIdle()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.onNodeWithText("Open camera").assertIsDisplayed()
+        compose.waitForIdle()
     }
 }
