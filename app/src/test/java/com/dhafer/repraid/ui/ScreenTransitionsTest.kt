@@ -7,6 +7,9 @@ import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -19,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -29,6 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.FightVisit
 import com.dhafer.repraid.RepRaidApp
+import com.dhafer.repraid.hero.ChooseHeroScreen
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.ui.theme.Ink
@@ -237,18 +242,47 @@ class ScreenTransitionsTest {
     private fun at(progress: Float) = BackEventCompat(0f, 400f, progress, BackEventCompat.EDGE_LEFT)
 
     @Test
-    fun `the lines behind a hero glide in again after a tap`() {
+    fun `a tap on a hero sends new lines over their side only`() {
         show(hero = null)
         rest()
         val before = draw()
-        val behindFemale = 385 to 230 // On her light line, next to her.
-        assertEquals(Hero.Female.colors.light.toArgb(), before.at(behindFemale))
+        val nextToHer = 230 to 290 // On her light line.
+        val belowTheLines = 390 to 640
+        assertEquals(Hero.Female.colors.light.toArgb(), before.at(nextToHer))
         compose.onNodeWithText("Female").performClick()
-        compose.mainClock.advanceTimeBy(32)
-        assertEquals(Hero.Female.colors.base.toArgb(), draw().at(230 to 290))
+        val seen = List(40) {
+            compose.mainClock.advanceTimeByFrame()
+            draw().also { assertEquals(before.getPixel(10, 300), it.getPixel(10, 300)) }
+        }
+        // The old lines stay until the new ones are there, so her side is never empty.
+        assertEquals(Hero.Female.colors.light.toArgb(), seen.first().at(nextToHer))
+        assertTrue(seen.any { it.at(belowTheLines) != before.at(belowTheLines) })
         rest()
-        assertEquals(Hero.Female.colors.light.toArgb(), draw().at(230 to 290))
-        assertEquals(before.getPixel(10, 300), draw().getPixel(10, 300))
+        assertEquals(Hero.Female.colors.light.toArgb(), draw().at(nextToHer))
+        assertEquals(before.at(belowTheLines), draw().at(belowTheLines))
+    }
+
+    /** Android's own answer to a touch is a dark box around half of the screen. */
+    @Test
+    fun `a touch on a hero draws nothing over them`() {
+        var boxes = 0
+        val box = object : IndicationNodeFactory {
+            override fun create(interactionSource: InteractionSource): DelegatableNode {
+                boxes++
+                return object : Modifier.Node() {}
+            }
+            override fun equals(other: Any?) = this === other
+            override fun hashCode() = 0
+        }
+        compose.setContent {
+            RepRaidTheme {
+                CompositionLocalProvider(LocalIndication provides box) { ChooseHeroScreen(onContinue = {}) }
+            }
+        }
+        compose.onNodeWithText("Female").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.waitForIdle()
+        assertEquals(0, boxes)
     }
 
     private fun Bitmap.at(place: Pair<Int, Int>) = getPixel(place.first, place.second)

@@ -1,7 +1,10 @@
 package com.dhafer.repraid.hero
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -33,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,7 +69,6 @@ import com.dhafer.repraid.ui.theme.HeroColors
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
-import kotlin.math.min
 import kotlinx.coroutines.launch
 
 /** Asked once, on the first launch. From then on, only the chosen hero appears. */
@@ -74,7 +76,7 @@ import kotlinx.coroutines.launch
 fun ChooseHeroScreen(onContinue: (Hero) -> Unit, modifier: Modifier = Modifier) {
     var chosen by rememberSaveable { mutableStateOf(Hero.Male) }
     val entrance = LocalEntrance.current
-    // A tap on a hero lets the lines behind them glide in again.
+    // A tap on a hero sends new lines over their side, and the hero hops.
     val taps = remember { Hero.entries.associateWith { Animatable(1f) } }
     val linesBehind = remember { taps.mapValues { (_, tap) -> Entrance(lines = { tap.value }) } }
     val scope = rememberCoroutineScope()
@@ -108,6 +110,7 @@ fun ChooseHeroScreen(onContinue: (Hero) -> Unit, modifier: Modifier = Modifier) 
                     HeroSide(
                         hero = hero,
                         isChosen = hero == chosen,
+                        hop = { taps.getValue(hero).value },
                         onClick = {
                             chosen = hero
                             if (!animationsOff) {
@@ -140,22 +143,53 @@ fun ChooseHeroScreen(onContinue: (Hero) -> Unit, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun HeroSide(hero: Hero, isChosen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun HeroSide(
+    hero: Hero,
+    isChosen: Boolean,
+    /** From 0 to 1 after a tap, and 1 the rest of the time. */
+    hop: () -> Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // The two slabs change together with the lines, not in one jump.
+    val slab = tween<Color>(SLAB_MS)
+    val nameColor by animateColorAsState(if (isChosen) Paper else Ink, slab, label = "name")
+    val nameSlabColor by animateColorAsState(if (isChosen) Ink else Paper, slab, label = "name slab")
+    val chosen = animateFloatAsState(
+        targetValue = if (isChosen) 1f else 0f,
+        // Out is quicker than in, so there are never two for long.
+        animationSpec = if (isChosen) {
+            tween(ENTRANCE_MS, easing = LinearEasing)
+        } else {
+            tween(ENTRANCE_MS / 2, easing = LinearOutSlowInEasing)
+        },
+        label = "chosen",
+    )
+    val chosenSlab = remember { Entrance(lines = { chosen.value }) }
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom,
         modifier = modifier
             .fillMaxHeight()
-            .selectable(selected = isChosen, role = Role.RadioButton, onClick = onClick),
+            // No ripple, because it would be a dark, straight box around the hero. The lines answer the tap.
+            .selectable(
+                selected = isChosen,
+                interactionSource = null,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
     ) {
-        // Always there, so nothing moves when the other hero is chosen. Screen readers say "selected" instead.
+        // Glides in for the chosen hero and out for the other one. Its place is always there, so nothing else moves.
+        // Screen readers say "selected" instead.
         Slab(
             text = stringResource(R.string.choose_hero_chosen),
             textColor = Ink,
             color = Paper,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier
-                .alpha(if (isChosen) 1f else 0f)
+                .glideIn(chosenSlab, if (hero == Hero.Male) From.Left else From.Right)
                 .clearAndSetSemantics {},
         )
         Box(
@@ -168,17 +202,31 @@ private fun HeroSide(hero: Hero, isChosen: Boolean, onClick: () -> Unit, modifie
                 startDelayMillis = if (hero == Hero.Male) 0 else 900, // They don't move like one person.
                 modifier = Modifier
                     .padding(horizontal = 4.dp)
-                    .aspectRatio(71f / 113f),
+                    .aspectRatio(71f / 113f)
+                    .graphicsLayer { translationY = -HopHeight.toPx() * hopAt(hop()) },
             )
         }
         Spacer(Modifier.height(12.dp))
         Slab(
             text = stringResource(hero.label),
-            textColor = if (isChosen) Paper else Ink,
-            color = if (isChosen) Ink else Paper,
+            textColor = nameColor,
+            color = nameSlabColor,
             style = MaterialTheme.typography.headlineSmall,
         )
     }
+}
+
+private const val SLAB_MS = 120
+
+private val HopHeight = 16.dp
+
+/** How long a hop takes, as a part of the time that the lines need. */
+private const val HOP_PART = 0.45f
+
+/** Up and down again: 0 on the ground, 1 at the highest point. */
+private fun hopAt(progress: Float): Float {
+    val time = (progress / HOP_PART).coerceAtMost(1f)
+    return 4 * time * (1 - time)
 }
 
 /** A short text on a leaning slab. */
@@ -228,7 +276,10 @@ private fun DrawScope.twoSides(entrance: Entrance, linesBehind: Map<Hero, Entran
     glideIn(entrance.line(3)) { drawLine(Ink, top, bottom, strokeWidth = 12.dp.toPx()) }
 }
 
-/** The lines come in with the screen, and again after a tap. This side goes [from] the left end [to] the right one. */
+/**
+ * The lines come in with the screen. After a tap, new ones glide over the old ones, like when a screen changes.
+ * This side goes [from] the left end [to] the right one.
+ */
 private fun DrawScope.side(
     colors: HeroColors,
     down: Float,
@@ -238,12 +289,15 @@ private fun DrawScope.side(
     to: Float,
 ) {
     glideIn(entrance.line(0)) { drawRect(colors.base) }
-    glideIn(min(entrance.line(1), tapped.line(0)), from, to) {
-        slash(colors.light, leftTop = 0.3f + down, leftBottom = 0.5f + down)
-    }
-    glideIn(min(entrance.line(2), tapped.line(1)), from, to) {
-        slash(Paper, leftTop = 0.6f + down, leftBottom = 0.74f + down)
-    }
+    glideIn(entrance.line(1)) { slash(colors.light, leftTop = 0.3f + down, leftBottom = 0.5f + down) }
+    glideIn(entrance.line(2)) { slash(Paper, leftTop = 0.6f + down, leftBottom = 0.74f + down) }
+
+    if (tapped.isDone) return
+    glideIn(tapped.line(0), from, to) { drawRect(Paper) }
+    glideIn(tapped.line(1), from, to) { drawRect(colors.light) }
+    glideIn(tapped.line(2), from, to) { drawRect(colors.base) }
+    glideIn(tapped.line(4), from, to) { slash(colors.light, leftTop = 0.3f + down, leftBottom = 0.5f + down) }
+    glideIn(tapped.line(5), from, to) { slash(Paper, leftTop = 0.6f + down, leftBottom = 0.74f + down) }
 }
 
 @Preview(widthDp = 384, heightDp = 757)
