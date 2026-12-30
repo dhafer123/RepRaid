@@ -3,6 +3,7 @@ package com.dhafer.repraid.fight
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +43,7 @@ import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.SlantedShape
-import com.dhafer.repraid.ui.StillSprite
+import com.dhafer.repraid.ui.Sprite
 import com.dhafer.repraid.ui.asTextSize
 import com.dhafer.repraid.ui.slash
 import com.dhafer.repraid.ui.theme.HeroColors
@@ -105,19 +106,26 @@ fun VictoryScreen(
     }
 }
 
-/** The poster: the title above the hero. */
+/** The poster: the title, and the hero below it. */
 @Composable
 private fun Winner(hero: Hero, modifier: Modifier = Modifier) {
     val colors = LocalHeroColors.current
     // Ignores the phone's font setting, because a bigger title would break in the middle of the word.
     val titleSize = 96.dp.asTextSize()
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+    Box(
+        contentAlignment = Alignment.TopCenter,
         modifier = modifier
             .fillMaxWidth()
             .drawBehind { poster(colors) }
             .statusBarsPadding(),
     ) {
+        Sprite(
+            animation = hero.victory,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 96.dp) // The tips of the flames may reach behind the title, but not the head.
+                .offset(y = 8.dp), // With the feet a bit over the edge.
+        )
         OutlinedText(
             text = stringResource(R.string.victory_title),
             style = MaterialTheme.typography.displayLarge.copy(fontSize = titleSize, lineHeight = titleSize),
@@ -126,13 +134,6 @@ private fun Winner(hero: Hero, modifier: Modifier = Modifier) {
                 .padding(top = 20.dp)
                 .rotate(-5f)
                 .semantics { heading() },
-        )
-        StillSprite(
-            picture = hero.victory,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .offset(y = 8.dp), // With the feet a bit over the edge.
         )
     }
 }

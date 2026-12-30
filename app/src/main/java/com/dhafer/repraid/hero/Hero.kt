@@ -1,6 +1,5 @@
 package com.dhafer.repraid.hero
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.ATTACK_STEP_MS
@@ -20,6 +19,8 @@ enum class Hero(
     private val pushUp: SpriteAnimation,
     private val squatAttack: SpriteAnimation,
     private val pushUpAttack: SpriteAnimation,
+    /** Proud and happy after a won fight, in the middle of flames. */
+    val victory: SpriteAnimation,
 ) {
     Male(
         label = R.string.hero_male,
@@ -55,6 +56,13 @@ enum class Hero(
             R.drawable.hero_male_attack_push_up_3,
             R.drawable.hero_male_attack_push_up_4,
             feet = 63,
+        ),
+        victory = victory(
+            R.drawable.hero_male_victory_1,
+            R.drawable.hero_male_victory_2,
+            R.drawable.hero_male_victory_3,
+            R.drawable.hero_male_victory_4,
+            feet = 75,
         ),
     ),
     Female(
@@ -92,6 +100,13 @@ enum class Hero(
             R.drawable.hero_female_attack_push_up_4,
             feet = 61,
         ),
+        victory = victory(
+            R.drawable.hero_female_victory_1,
+            R.drawable.hero_female_victory_2,
+            R.drawable.hero_female_victory_3,
+            R.drawable.hero_female_victory_4,
+            feet = 89,
+        ),
     );
 
     /** This hero doing the [exercise], one rep after the other. */
@@ -99,10 +114,6 @@ enum class Hero(
         Exercise.Squats -> squat
         Exercise.PushUps -> pushUp
     }
-
-    /** Full of power after a won fight. This is the punch after a push-up, for both exercises. */
-    @get:DrawableRes
-    val victory: Int get() = pushUpAttack.frames.last()
 
     /** The hit after a rep of the [exercise]. The last frame is the punch, and it ends at the right edge. */
     fun attacking(exercise: Exercise): SpriteAnimation = when (exercise) {
@@ -130,5 +141,13 @@ private fun attack(vararg frames: Int, feet: Int) = SpriteAnimation(
     frames = frames.toList(),
     order = frames.indices.toList(),
     stepMillis = ATTACK_STEP_MS,
+    feet = feet,
+)
+
+/** Only the flames and the hair move, fast enough to burn. */
+private fun victory(vararg frames: Int, feet: Int) = SpriteAnimation(
+    frames = frames.toList(),
+    order = frames.indices.toList(),
+    stepMillis = 130,
     feet = feet,
 )

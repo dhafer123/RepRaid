@@ -35,9 +35,9 @@ class SpriteFeetTest {
     }
 
     @Test
-    fun `the back shoe stays in place while standing and while attacking`() {
+    fun `the back shoe stays in place while standing, attacking and celebrating`() {
         for (hero in Hero.entries) {
-            for (animation in listOf(hero.idle, hero.attacking(Exercise.Squats))) {
+            for (animation in listOf(hero.idle, hero.attacking(Exercise.Squats), hero.victory)) {
                 val shoes = animation.frames.map { picture(it).onTheFloor().first }
                 assertTrue("$hero: $shoes", shoes.max() - shoes.min() <= 1)
             }
@@ -47,7 +47,7 @@ class SpriteFeetTest {
     @Test
     fun `the feet are in the middle of what touches the floor`() {
         for (hero in Hero.entries) {
-            val animations = Exercise.entries.flatMap { listOf(hero.doing(it), hero.attacking(it)) } + hero.idle
+            val animations = Exercise.entries.flatMap { listOf(hero.doing(it), hero.attacking(it)) } + hero.idle + hero.victory
             for (animation in animations) {
                 val floor = picture(animation.frames.first()).onTheFloor()
                 assertEquals("$hero", (floor.first + floor.last + 1) / 2f, animation.feet.toFloat(), 1.5f)
@@ -56,9 +56,9 @@ class SpriteFeetTest {
     }
 
     @Test
-    fun `all pictures of an attack have one size`() {
-        for (hero in Hero.entries) for (exercise in Exercise.entries) {
-            val sizes = hero.attacking(exercise).frames.map { picture(it).run { width to height } }
+    fun `all pictures of an attack or a victory have one size`() {
+        for (hero in Hero.entries) for (animation in Exercise.entries.map(hero::attacking) + hero.victory) {
+            val sizes = animation.frames.map { picture(it).run { width to height } }
             assertEquals(1, sizes.toSet().size)
         }
     }
