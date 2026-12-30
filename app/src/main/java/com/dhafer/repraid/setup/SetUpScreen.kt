@@ -5,7 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +34,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,7 +45,6 @@ import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.SlantedShape
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.LocalHeroColors
-import com.dhafer.repraid.ui.theme.Muted
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
@@ -58,8 +54,6 @@ fun SetUpScreen(
     hero: Hero,
     exercise: Exercise,
     onChoose: (Exercise) -> Unit,
-    isSoundOn: Boolean,
-    onSoundChange: (Boolean) -> Unit,
     onOpenCamera: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -74,22 +68,15 @@ fun SetUpScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Text(
+                text = stringResource(R.string.set_up_title),
+                color = Paper,
+                style = MaterialTheme.typography.displaySmall,
                 modifier = Modifier
                     .statusBarsPadding()
-                    .padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 32.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.set_up_title),
-                    color = Paper,
-                    style = MaterialTheme.typography.displaySmall,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                )
-                SoundSwitch(isSoundOn, onSoundChange)
-            }
+                    .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 32.dp)
+                    .semantics { heading() },
+            )
             ExerciseCards(exercise, onChoose)
             PhonePlace(hero, exercise)
             Steps(exercise)
@@ -102,30 +89,6 @@ fun SetUpScreen(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp),
-        )
-    }
-}
-
-/** Turns the sounds of the fight on and off. White is on, like the chosen exercise. */
-@Composable
-private fun SoundSwitch(isOn: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val shape = SlantedShape(slant = 10.dp)
-    val sound = stringResource(R.string.sound)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(width = 52.dp, height = 48.dp) // Wider, and the title needs two lines on the test phone.
-            .clip(shape)
-            .background(if (isOn) Paper else Ink)
-            .border(3.dp, if (isOn) Paper else Muted, shape)
-            .toggleable(value = isOn, role = Role.Switch, onValueChange = onChange)
-            .semantics { contentDescription = sound },
-    ) {
-        Icon(
-            painter = painterResource(if (isOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off),
-            contentDescription = null, // The switch around it has the name.
-            tint = if (isOn) Ink else Muted,
-            modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -282,22 +245,13 @@ private fun SquatsPreview() = PreviewSetUp(Exercise.Squats)
 
 @Preview(widthDp = 384, heightDp = 757)
 @Composable
-private fun PushUpsPreview() = PreviewSetUp(Exercise.PushUps, Hero.Female, isSoundOn = false)
+private fun PushUpsPreview() = PreviewSetUp(Exercise.PushUps, Hero.Female)
 
 @Preview(widthDp = 360, heightDp = 640, fontScale = 1.5f)
 @Composable
 private fun SmallScreenBigTextPreview() = PreviewSetUp(Exercise.PushUps)
 
 @Composable
-private fun PreviewSetUp(exercise: Exercise, hero: Hero = Hero.Male, isSoundOn: Boolean = true) {
-    RepRaidTheme(hero.colors) {
-        SetUpScreen(
-            hero = hero,
-            exercise = exercise,
-            onChoose = {},
-            isSoundOn = isSoundOn,
-            onSoundChange = {},
-            onOpenCamera = {},
-        )
-    }
+private fun PreviewSetUp(exercise: Exercise, hero: Hero = Hero.Male) {
+    RepRaidTheme(hero.colors) { SetUpScreen(hero, exercise, onChoose = {}, onOpenCamera = {}) }
 }

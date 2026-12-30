@@ -10,6 +10,7 @@ import com.dhafer.repraid.R
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +23,7 @@ import org.robolectric.shadows.ShadowVibrator
 class PhoneFightEffectsTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val settings = EffectSettings(context)
     private val soundPool = fightSoundPool()
 
     private val sounds = listOf(
@@ -36,7 +38,7 @@ class PhoneFightEffectsTest {
 
     private fun SoundPool.played() = sounds.filter { shadowOf(this).wasResourcePlayed(it) }
 
-    private fun effectsWithSound() = PhoneFightEffects(context, soundPool).also {
+    private fun effectsWithSound() = PhoneFightEffects(context, settings, soundPool).also {
         sounds.forEach { sound -> shadowOf(soundPool).notifyResourceLoaded(sound, true) }
     }
 
@@ -53,6 +55,25 @@ class PhoneFightEffectsTest {
     }
 
     @Test
+    fun `each switch turns off only its own effect, also during a fight`() {
+        val vibrator = shadowOf(context.getSystemService(VibratorManager::class.java).defaultVibrator)
+        val effects = effectsWithSound()
+
+        settings.isVibrationOn = false
+        effects.hit(HitStrength.Critical)
+        effects.victory()
+        assertEquals(listOf(R.raw.sound_hit_critical, R.raw.sound_victory), soundPool.played())
+        assertFalse(vibrator.isVibrating)
+        shadowOf(soundPool).clearPlayed()
+
+        settings.isVibrationOn = true
+        settings.isSoundOn = false
+        effects.hit(HitStrength.Normal)
+        assertEquals(emptyList<Int>(), soundPool.played())
+        assertTrue(vibrator.isVibrating)
+    }
+
+    @Test
     fun `better form vibrates longer, and only the critical hit vibrates twice`() {
         checkVibrations(shadowOf(context.getSystemService(VibratorManager::class.java).defaultVibrator))
     }
@@ -64,7 +85,7 @@ class PhoneFightEffectsTest {
     }
 
     private fun checkVibrations(vibrator: ShadowVibrator) {
-        val effects = PhoneFightEffects(context, soundPool = null) // The sound is off.
+        val effects = PhoneFightEffects(context, settings, soundPool)
         effects.hit(HitStrength.Weak)
         assertTrue(vibrator.isVibrating)
         assertEquals(50, vibrator.milliseconds)

@@ -25,8 +25,6 @@
     <string name="set_up_title">Pick your attack</string>
     <string name="exercise_squats">Squats</string>
     <string name="exercise_push_ups">Push-ups</string>
-    <!-- Read aloud for the speaker button, together with "on" or "off". -->
-    <string name="sound">Sound</string>
     <string name="set_up_place_title">Place your phone</string>
     <string name="set_up_distance">2 meters</string>
     <string name="squats_step_1">Lean the phone upright on a chair or table, with the screen toward you.</string>
@@ -79,6 +77,9 @@
     <string name="hit_weak">Weak</string>
     <!-- Clean reps in a row, and how much harder they hit. -->
     <string name="combo">x%1$d combo +%2$d%%</string>
+    <!-- Read aloud for the two switches, together with "on" or "off". -->
+    <string name="sound">Sound</string>
+    <string name="vibration">Vibration</string>
     <string name="fight_paused">Fight paused</string>
     <string name="victory_title">Victory!</string>
     <plurals name="victory_squats">

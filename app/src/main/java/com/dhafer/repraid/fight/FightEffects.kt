@@ -47,11 +47,9 @@ fun PlayEffects(strike: Strike, effects: FightEffects) {
 
 /** The real sounds and the real vibration, for as long as the screen is open. */
 @Composable
-fun rememberFightEffects(): FightEffects {
+fun rememberFightEffects(settings: EffectSettings): FightEffects {
     val context = LocalContext.current
-    val effects = remember {
-        PhoneFightEffects(context, soundPool = if (SoundStore(context).isOn) fightSoundPool() else null)
-    }
+    val effects = remember(settings) { PhoneFightEffects(context, settings, fightSoundPool()) }
     DisposableEffect(effects) {
         onDispose { effects.close() }
     }
@@ -70,12 +68,14 @@ fun fightSoundPool(): SoundPool = SoundPool.Builder()
     .build()
 
 /**
- * Vibrates, and plays sounds as loud as the phone's media volume. Without a [soundPool] it only vibrates.
+ * Vibrates, and plays sounds as loud as the phone's media volume. It looks at the [settings] for every hit,
+ * so a switch works right away.
  * It never asks other apps to be quiet, so the player's own music goes on.
  */
 class PhoneFightEffects(
     context: Context,
-    private val soundPool: SoundPool?,
+    private val settings: EffectSettings,
+    private val soundPool: SoundPool,
 ) : FightEffects, AutoCloseable {
 
     private val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -85,11 +85,11 @@ class PhoneFightEffects(
     }
 
     // Loads in the background. That is long done after the countdown.
-    private val hitSounds = HitStrength.entries.associateWith { soundPool?.load(context, it.sound, 1) }
-    private val victorySound = soundPool?.load(context, R.raw.sound_victory, 1)
+    private val hitSounds = HitStrength.entries.associateWith { soundPool.load(context, it.sound, 1) }
+    private val victorySound = soundPool.load(context, R.raw.sound_victory, 1)
 
     override fun hit(strength: HitStrength) {
-        play(hitSounds[strength])
+        play(hitSounds.getValue(strength))
         vibrate(strength.vibration)
     }
 
@@ -99,15 +99,16 @@ class PhoneFightEffects(
     }
 
     override fun close() {
-        soundPool?.release()
+        soundPool.release()
     }
 
-    private fun play(sound: Int?) {
-        if (sound != null) soundPool?.play(sound, 1f, 1f, 1, 0, 1f)
+    private fun play(sound: Int) {
+        if (settings.isSoundOn) soundPool.play(sound, 1f, 1f, 1, 0, 1f)
     }
 
     /** Follows the phone's own vibration settings, as other games do. */
     private fun vibrate(effect: VibrationEffect) {
+        if (!settings.isVibrationOn) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
         } else {

@@ -7,9 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.ContentScale
@@ -38,6 +44,8 @@ import com.dhafer.repraid.BuildConfig
 import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.BossHealth
 import com.dhafer.repraid.fight.Combo
+import com.dhafer.repraid.fight.EffectSettings
+import com.dhafer.repraid.fight.EffectSwitches
 import com.dhafer.repraid.fight.Fight
 import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.fight.FightPanel
@@ -46,6 +54,7 @@ import com.dhafer.repraid.fight.PlayEffects
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.fight.Strike
 import com.dhafer.repraid.fight.Victory
+import com.dhafer.repraid.fight.rememberEffectSettings
 import com.dhafer.repraid.fight.rememberFightEffects
 import com.dhafer.repraid.fight.rememberStrike
 import com.dhafer.repraid.hero.Hero
@@ -76,7 +85,8 @@ fun CameraScreen(
     hero: Hero,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    effects: FightEffects = rememberFightEffects(),
+    settings: EffectSettings = rememberEffectSettings(),
+    effects: FightEffects = rememberFightEffects(settings),
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
@@ -128,6 +138,17 @@ fun CameraScreen(
             hasProblem -> CameraProblem()
             isFighting -> FightLayer(viewModel, strike, hero, tracking, onBack, onPanelHeight = { panelHeight = it })
             else -> GetReadyLayer(viewModel, stage, strike.shownFight, tracking, onBack)
+        }
+        // Also before the fight, because then the player is still close enough to tap.
+        if (!hasProblem && !(isFighting && strike.isVictory)) {
+            EffectSwitches(
+                settings = settings,
+                // In the fight right below the boss, because long tips need the whole width farther down.
+                modifier = Modifier
+                    .align(if (isFighting) Alignment.TopEnd else BiasAlignment(1f, 0.25f))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .padding(top = if (isFighting) pictureTop + 24.dp else 0.dp, end = 12.dp),
+            )
         }
     }
 }

@@ -13,7 +13,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.dhafer.repraid.camera.CameraScreen
 import com.dhafer.repraid.camera.cameraViewModel
-import com.dhafer.repraid.fight.SoundStore
 import com.dhafer.repraid.hero.ChooseHeroScreen
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
@@ -51,9 +50,6 @@ fun RepRaidApp(
 private fun SetUpAndCamera(hero: Hero, camera: @Composable (Hero, Exercise, onBack: () -> Unit) -> Unit) {
     var exercise by rememberSaveable { mutableStateOf(Exercise.Squats) }
     var isCameraOpen by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    val soundStore = remember { SoundStore(context) }
-    var isSoundOn by remember { mutableStateOf(soundStore.isOn) }
     val closeCamera = { isCameraOpen = false }
 
     if (isCameraOpen) {
@@ -68,11 +64,6 @@ private fun SetUpAndCamera(hero: Hero, camera: @Composable (Hero, Exercise, onBa
             hero = hero,
             exercise = exercise,
             onChoose = { exercise = it },
-            isSoundOn = isSoundOn,
-            onSoundChange = {
-                soundStore.isOn = it
-                isSoundOn = it
-            },
             onOpenCamera = { isCameraOpen = true },
         )
     }

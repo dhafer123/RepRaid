@@ -3,8 +3,11 @@ package com.dhafer.repraid.camera
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -13,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
+import com.dhafer.repraid.fight.EffectSettings
 import com.dhafer.repraid.fight.FakeFightEffects
 import com.dhafer.repraid.fight.HitStrength
 import com.dhafer.repraid.hero.Hero
@@ -25,6 +29,7 @@ import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -210,6 +215,25 @@ class CameraScreenTest {
         compose.waitUntilExactlyOneExists(hasText("Get in position"))
         compose.onNodeWithText("Victory!").assertDoesNotExist()
         compose.onNodeWithText("0 / 500").assertDoesNotExist()
+    }
+
+    @Test
+    fun `sound and vibration have their own switches, before and during the fight`() {
+        tracker.bodyIn = squatEverySecond
+        showScreen()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Sound").assertIsOn()
+        compose.onNodeWithContentDescription("Vibration").assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithContentDescription("Sound").assertIsOn()
+
+        for (timeMs in 0L..3_900L step 50) takeAndTrack(timeMs)
+        compose.waitUntilExactlyOneExists(hasText("500 / 500"))
+        compose.onNodeWithContentDescription("Vibration").assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithContentDescription("Sound").performClick().assertIsOff()
+
+        val afterRestart = EffectSettings(compose.activity)
+        assertFalse(afterRestart.isSoundOn)
+        assertTrue(afterRestart.isVibrationOn)
     }
 
     @Test
