@@ -144,10 +144,10 @@ private fun attack(vararg frames: Int, feet: Int) = SpriteAnimation(
     feet = feet,
 )
 
-/** Only the flames and the hair move, fast enough to burn. */
+/** Only the flames and the hair move. */
 private fun victory(vararg frames: Int, feet: Int) = SpriteAnimation(
     frames = frames.toList(),
     order = frames.indices.toList(),
-    stepMillis = 130,
+    stepMillis = 190,
     feet = feet,
 )
