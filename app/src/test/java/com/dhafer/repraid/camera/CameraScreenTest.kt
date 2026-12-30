@@ -13,6 +13,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
+import com.dhafer.repraid.fight.FakeFightEffects
+import com.dhafer.repraid.fight.HitStrength
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyAt
@@ -45,6 +47,7 @@ class CameraScreenTest {
     private val problemText by lazy { compose.activity.getString(R.string.camera_problem_body) }
 
     private var wentBack = false
+    private val effects = FakeFightEffects()
 
     private fun showScreen(
         exercise: Exercise = Exercise.Squats,
@@ -55,6 +58,7 @@ class CameraScreenTest {
                 viewModel = viewModel { CameraViewModel(camera, exercise, recorder = recorder) { tracker } },
                 hero = Hero.Male,
                 onBack = { wentBack = true },
+                effects = effects,
             )
         }
     }
@@ -187,6 +191,7 @@ class CameraScreenTest {
         for (timeMs in 3_950L..5_000L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("478 / 500"))
         compose.onNodeWithText("combo", substring = true).assertDoesNotExist() // One isn't a combo yet.
+        assertEquals(listOf(HitStrength.Critical), effects.hits)
 
         for (timeMs in 5_050L..7_900L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("x4 combo +40%"))
@@ -195,6 +200,7 @@ class CameraScreenTest {
         for (timeMs in 7_950L..21_900L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("Victory!"))
         compose.onNodeWithText("0 / 500").assertIsDisplayed()
+        assertEquals(1, effects.victories)
         compose.onNodeWithText("You beat Snooze Slime with 18 squats.").assertIsDisplayed()
         compose.onNodeWithText("Back to set up").performScrollTo().performClick()
         assertTrue(wentBack)

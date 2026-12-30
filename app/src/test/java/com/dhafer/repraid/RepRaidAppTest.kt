@@ -6,14 +6,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.fight.SoundStore
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.reps.Exercise
@@ -22,6 +26,7 @@ import com.dhafer.repraid.ui.theme.HeroColors
 import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -111,6 +116,18 @@ class RepRaidAppTest {
         compose.onNodeWithText("Face the phone, with your whole body in view.").assertDoesNotExist()
         compose.onNodeWithText("Lie down at an angle to it, with your head closer than your feet.")
             .performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `sound is on until it is turned off, also after a restart`() {
+        compose.activityRule.scenario.onActivity { it.setContent(content = app) }
+        compose.onNodeWithContentDescription("Sound").assertIsOn().performClick().assertIsOff()
+        assertFalse(SoundStore(compose.activity).isOn)
+
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.onActivity { it.setContent(content = app) }
+        compose.onNodeWithContentDescription("Sound").assertIsOff().performClick().assertIsOn()
+        assertTrue(SoundStore(compose.activity).isOn)
     }
 
     @Test

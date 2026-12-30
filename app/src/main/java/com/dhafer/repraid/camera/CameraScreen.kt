@@ -39,11 +39,14 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.BossHealth
 import com.dhafer.repraid.fight.Combo
 import com.dhafer.repraid.fight.Fight
+import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.fight.FightPanel
 import com.dhafer.repraid.fight.FightPanelOverlap
+import com.dhafer.repraid.fight.PlayEffects
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.fight.Strike
 import com.dhafer.repraid.fight.Victory
+import com.dhafer.repraid.fight.rememberFightEffects
 import com.dhafer.repraid.fight.rememberStrike
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.pose.MediaPipeBodyTracker
@@ -73,6 +76,7 @@ fun CameraScreen(
     hero: Hero,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    effects: FightEffects = rememberFightEffects(),
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
@@ -81,6 +85,7 @@ fun CameraScreen(
     val fight by viewModel.fight.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
     val strike = rememberStrike(fight)
+    PlayEffects(strike, effects)
     var panelHeight by remember { mutableStateOf(0.dp) }
 
     // Starts with this screen, and is cancelled when the screen goes away.

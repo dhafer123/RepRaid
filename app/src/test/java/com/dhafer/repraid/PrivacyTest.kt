@@ -17,12 +17,12 @@ class PrivacyTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
-    fun `the camera is the only permission`() {
+    fun `the camera is the only permission besides vibration`() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         // AndroidX adds one that starts with our own name. It protects the app and gives access to nothing.
         val asked = info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName) }
 
-        assertEquals(listOf(Manifest.permission.CAMERA), asked)
+        assertEquals(listOf(Manifest.permission.CAMERA, Manifest.permission.VIBRATE), asked)
     }
 
     @Test
