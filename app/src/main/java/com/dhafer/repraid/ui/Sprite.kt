@@ -70,19 +70,27 @@ fun Sprite(
     val images = animation.frames.associateWith { ImageBitmap.imageResource(it) }
     val step by rememberStep(animation, startDelayMillis)
 
-    Canvas(modifier) {
-        val image = images.getValue(animation.frameAt(step))
-        // Whole numbers only, so every art pixel gets the same size on the screen.
-        val scale = min(size.width / image.width, size.height / image.height).toInt().coerceAtLeast(1)
-        drawPixelArt(
-            image = image,
-            topLeft = IntOffset(
-                x = (size.width.toInt() - image.width * scale) / 2,
-                y = size.height.toInt() - image.height * scale,
-            ),
-            scale = scale,
-        )
-    }
+    Canvas(modifier) { drawStanding(images.getValue(animation.frameAt(step))) }
+}
+
+/** Shows one [picture] that doesn't move, as large as fits, standing on the bottom edge. */
+@Composable
+fun StillSprite(@DrawableRes picture: Int, modifier: Modifier = Modifier) {
+    val image = ImageBitmap.imageResource(picture)
+    Canvas(modifier) { drawStanding(image) }
+}
+
+private fun DrawScope.drawStanding(image: ImageBitmap) {
+    // Whole numbers only, so every art pixel gets the same size on the screen.
+    val scale = min(size.width / image.width, size.height / image.height).toInt().coerceAtLeast(1)
+    drawPixelArt(
+        image = image,
+        topLeft = IntOffset(
+            x = (size.width.toInt() - image.width * scale) / 2,
+            y = size.height.toInt() - image.height * scale,
+        ),
+        scale = scale,
+    )
 }
 
 private fun loop(durationMillis: Int, startDelayMillis: Int): InfiniteRepeatableSpec<Int> =

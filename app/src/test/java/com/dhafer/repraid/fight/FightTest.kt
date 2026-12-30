@@ -103,6 +103,21 @@ class FightTest {
     }
 
     @Test
+    fun `the form score is the average of all reps`() {
+        assertNull(fight().formScore)
+        assertEquals(70, fight().after(okay).formScore)
+        assertEquals(67, fight().after(clean, okay, weak).formScore) // 66.7
+        assertEquals(83, fight().after(clean, clean, clean, weak).formScore) // 82.5
+    }
+
+    @Test
+    fun `a rep after winning doesn't change the form score`() {
+        val won = fight(health = 20).after(clean)
+        assertTrue(won.isWon)
+        assertEquals(100, won.after(weak, weak).formScore)
+    }
+
+    @Test
     fun `the fight is won when the boss has no health left`() {
         val almost = fight(health = 20).hit(okay)
         assertFalse(almost.isWon)

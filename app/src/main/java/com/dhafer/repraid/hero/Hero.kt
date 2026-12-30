@@ -1,5 +1,6 @@
 package com.dhafer.repraid.hero
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.ATTACK_STEP_MS
@@ -98,6 +99,10 @@ enum class Hero(
         Exercise.Squats -> squat
         Exercise.PushUps -> pushUp
     }
+
+    /** Full of power after a won fight. This is the punch after a push-up, for both exercises. */
+    @get:DrawableRes
+    val victory: Int get() = pushUpAttack.frames.last()
 
     /** The hit after a rep of the [exercise]. The last frame is the punch, and it ends at the right edge. */
     fun attacking(exercise: Exercise): SpriteAnimation = when (exercise) {

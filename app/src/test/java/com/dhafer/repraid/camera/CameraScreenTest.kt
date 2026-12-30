@@ -1,6 +1,7 @@
 package com.dhafer.repraid.camera
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -55,18 +56,21 @@ class CameraScreenTest {
     private var wentHome = false
     private val effects = FakeFightEffects()
 
+    /** Sets the content like the real activity, which does it again after the phone is turned. */
     private fun showScreen(
         exercise: Exercise = Exercise.Squats,
         recorder: WorkoutRecorder? = null,
-    ) = compose.setContent {
-        RepRaidTheme {
-            CameraScreen(
-                viewModel = viewModel { slimeFight(camera, exercise, recorder = recorder) { tracker } },
-                hero = Hero.Male,
-                onBack = { wentBack = true },
-                onHome = { wentHome = true },
-                effects = effects,
-            )
+    ) = compose.activityRule.scenario.onActivity { activity ->
+        activity.setContent {
+            RepRaidTheme {
+                CameraScreen(
+                    viewModel = viewModel { slimeFight(camera, exercise, recorder = recorder) { tracker } },
+                    hero = Hero.Male,
+                    onBack = { wentBack = true },
+                    onHome = { wentHome = true },
+                    effects = effects,
+                )
+            }
         }
     }
 
@@ -206,18 +210,49 @@ class CameraScreenTest {
 
         for (timeMs in 7_950L..21_900L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("Victory!"))
-        compose.onNodeWithText("0 / 500").assertIsDisplayed()
         assertEquals(1, effects.victories)
-        compose.onNodeWithText("You beat Snooze Slime with 18 squats.").assertIsDisplayed()
-        compose.onNodeWithText("Back home").performScrollTo().performClick()
+        compose.onNode(hasText("Squats") and hasText("18")).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Form score") and hasText("90")).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Best combo") and hasText("x18")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("You beat Snooze Slime.").performScrollTo().assertIsDisplayed()
+        // Nothing of the fight is left below the victory.
+        compose.onNodeWithText("0 / 500").assertDoesNotExist()
+        compose.onNodeWithText("Form 90").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Sound").assertDoesNotExist()
+        compose.onNodeWithText("Back home").performClick()
         assertTrue(wentHome)
         assertFalse(wentBack)
 
-        compose.onNodeWithText("Fight again").performScrollTo().performClick()
+        compose.onNodeWithText("Fight again").performClick()
         takeAndTrack(21_950)
         compose.waitUntilExactlyOneExists(hasText("Get in position"))
         compose.onNodeWithText("Victory!").assertDoesNotExist()
         compose.onNodeWithText("0 / 500").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the victory shows the numbers of the fight, also after turning the phone`() {
+        // Every fifth squat is shallow and ends the combo at 4. Five squats do 22 + 24 + 26 + 28 + 5 = 105 damage,
+        // so the 24th one wins. 20 of them score 90 and 4 score 34, which is 80.7 on average.
+        tracker.bodyIn = { timeMs ->
+            val isShallow = timeMs >= 4_000 && timeMs % 5_000 in 3_000L until 3_500L
+            if (isShallow) bodyWithKnees(100f, 100f) else squatEverySecond(timeMs)
+        }
+        showScreen()
+        compose.waitForIdle()
+        for (timeMs in 0L..27_900L step 50) takeAndTrack(timeMs)
+
+        fun assertNumbers() {
+            compose.waitUntilExactlyOneExists(hasText("Victory!"))
+            compose.onNode(hasText("Squats") and hasText("24")).assertExists()
+            compose.onNode(hasText("Form score") and hasText("81")).assertExists()
+            compose.onNode(hasText("Best combo") and hasText("x4")).assertExists()
+        }
+        assertNumbers()
+        compose.activityRule.scenario.recreate()
+        showScreen()
+        assertNumbers()
+        assertEquals(1, effects.victories)
     }
 
     @Test

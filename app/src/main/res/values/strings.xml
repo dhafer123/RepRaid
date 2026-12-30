@@ -95,14 +95,12 @@
     <string name="vibration">Vibration</string>
     <string name="fight_paused">Fight paused</string>
     <string name="victory_title">Victory!</string>
-    <plurals name="victory_squats">
-        <item quantity="one">You beat %2$s with %1$d squat.</item>
-        <item quantity="other">You beat %2$s with %1$d squats.</item>
-    </plurals>
-    <plurals name="victory_push_ups">
-        <item quantity="one">You beat %2$s with %1$d push-up.</item>
-        <item quantity="other">You beat %2$s with %1$d push-ups.</item>
-    </plurals>
+    <!-- The average of all reps in the fight, from 0 to 100. -->
+    <string name="victory_form_score">Form score</string>
+    <!-- The most clean reps in a row. -->
+    <string name="victory_best_combo">Best combo</string>
+    <string name="victory_combo">x%1$d</string>
+    <string name="victory_beaten">You beat %1$s.</string>
     <string name="fight_again">Fight again</string>
     <string name="back_home">Back home</string>
 

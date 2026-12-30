@@ -53,7 +53,7 @@ import com.dhafer.repraid.fight.FightPanel
 import com.dhafer.repraid.fight.FightPanelOverlap
 import com.dhafer.repraid.fight.PlayEffects
 import com.dhafer.repraid.fight.Strike
-import com.dhafer.repraid.fight.Victory
+import com.dhafer.repraid.fight.VictoryScreen
 import com.dhafer.repraid.fight.rememberEffectSettings
 import com.dhafer.repraid.fight.rememberFightEffects
 import com.dhafer.repraid.fight.rememberStrike
@@ -114,6 +114,7 @@ fun CameraScreen(
     ) {
         val body = (tracking as? Tracking.Running)?.body
         val isFighting = stage == SetStage.Started && !hasProblem
+        val isWon = isFighting && strike.isVictory
         // The picture is always the same element and only changes its size, so the camera never has to start again.
         val pictureTop = if (isFighting) (panelHeight - FightPanelOverlap).coerceAtLeast(0.dp) else 0.dp
         Box(
@@ -128,22 +129,20 @@ fun CameraScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            if (body != null && !hasProblem) {
+            if (body != null && !hasProblem && !isWon) {
                 Skeleton(body)
                 if (stage is SetStage.Countdown) BodyFrame(body)
-            }
-            if (isFighting && strike.isVictory) {
-                // The camera is still on, but no longer what matters.
-                Box(Modifier.fillMaxSize().background(Ink.copy(alpha = 0.7f)))
             }
         }
         when {
             hasProblem -> CameraProblem()
-            isFighting -> FightLayer(viewModel, strike, hero, tracking, onHome, onPanelHeight = { panelHeight = it })
+            // Covers the camera picture. The camera stays on, so that the next fight starts without a wait.
+            isWon -> VictoryLayer(viewModel, strike.shownFight, hero, onHome)
+            isFighting -> FightLayer(viewModel, strike, hero, tracking, onPanelHeight = { panelHeight = it })
             else -> GetReadyLayer(viewModel, stage, strike.shownFight, tracking, onBack)
         }
         // Also before the fight, because then the player is still close enough to tap.
-        if (!hasProblem && !(isFighting && strike.isVictory)) {
+        if (!hasProblem && !isWon) {
             EffectSwitches(
                 settings = settings,
                 // In the fight right below the boss, because long tips need the whole width farther down.
@@ -213,14 +212,29 @@ private fun BoxScope.GetReadyLayer(
     }
 }
 
-/** The fight, and the victory at its end. */
+/** The end of a won fight. */
+@Composable
+private fun VictoryLayer(viewModel: CameraViewModel, fight: Fight, hero: Hero, onHome: () -> Unit) {
+    val reps by viewModel.reps.collectAsStateWithLifecycle()
+    VictoryScreen(
+        hero = hero,
+        bossName = viewModel.opponent.name,
+        exercise = viewModel.exercise,
+        reps = reps,
+        formScore = fight.formScore ?: 0, // Always there, because nobody wins without a rep.
+        bestCombo = fight.bestCombo,
+        onFightAgain = viewModel::startNewFight,
+        onHome = onHome,
+    )
+}
+
+/** The fight, until the last punch has been played. */
 @Composable
 private fun BoxScope.FightLayer(
     viewModel: CameraViewModel,
     strike: Strike,
     hero: Hero,
     tracking: Tracking,
-    onHome: () -> Unit,
     onPanelHeight: (Dp) -> Unit,
 ) {
     val reps by viewModel.reps.collectAsStateWithLifecycle()
@@ -239,28 +253,18 @@ private fun BoxScope.FightLayer(
             maxStageHeight = windowHeight * 0.4f,
             modifier = Modifier.onSizeChanged { onPanelHeight(with(density) { it.height.toDp() }) },
         )
-        if (strike.isVictory) {
-            Victory(
-                bossName = viewModel.opponent.name,
-                exercise = viewModel.exercise,
-                reps = reps,
-                onFightAgain = viewModel::startNewFight,
-                onHome = onHome,
-            )
-        } else if (BuildConfig.DEBUG || tracking !is Tracking.Running) {
+        if (BuildConfig.DEBUG || tracking !is Tracking.Running) {
             // Players only need to know when it doesn't run.
             TrackingLabel(tracking, Modifier.align(Alignment.CenterHorizontally))
         }
     }
-    if (!strike.isVictory) {
-        RepCount(
-            exercise = viewModel.exercise,
-            count = reps,
-            form = form,
-            extra = { Combo(strike.shownFight) },
-            modifier = Modifier.repCountPlace(this),
-        )
-    }
+    RepCount(
+        exercise = viewModel.exercise,
+        count = reps,
+        form = form,
+        extra = { Combo(strike.shownFight) },
+        modifier = Modifier.repCountPlace(this),
+    )
 }
 
 private fun Modifier.repCountPlace(screen: BoxScope) = with(screen) {

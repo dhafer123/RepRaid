@@ -23,6 +23,7 @@ import com.dhafer.repraid.reps.Depth
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.FormTip
 import com.dhafer.repraid.reps.SetStage
+import kotlin.math.roundToInt
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -408,6 +409,35 @@ class LiveRepsTest {
         squat()
         assertEquals(1, viewModel.reps.value)
         assertEquals(478, viewModel.fight.value.bossHealth)
+    }
+
+    @Test
+    fun `the numbers at the end are from this fight only`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        val scores = mutableListOf<Int>()
+        fun rep(degrees: Float) {
+            hold(degrees)
+            hold(155f)
+            scores += viewModel.form.value!!.points
+        }
+
+        getReady()
+        repeat(3) { rep(60f) }
+        rep(100f) // Shallow, so it ends the combo.
+        while (!viewModel.fight.value.isWon) rep(60f)
+        assertEquals(scores.size, viewModel.reps.value)
+        assertEquals(scores.average().roundToInt(), viewModel.fight.value.formScore)
+        assertTrue(scores.toSet().size > 1)
+        assertEquals(scores.size - 4, viewModel.fight.value.bestCombo)
+
+        viewModel.startNewFight()
+        getReady()
+        rep(100f)
+        assertEquals(scores.last(), viewModel.fight.value.formScore)
+        assertEquals(0, viewModel.fight.value.bestCombo)
+        assertEquals(1, viewModel.reps.value)
     }
 
     @Test

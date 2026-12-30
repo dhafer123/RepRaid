@@ -1,6 +1,7 @@
 package com.dhafer.repraid.fight
 
 import com.dhafer.repraid.reps.FormScore
+import kotlin.math.roundToInt
 
 /**
  * A fight at one moment. It never changes: [hit] returns the fight after the next rep.
@@ -15,6 +16,9 @@ data class Fight(
     val bestCombo: Int = 0,
     /** What the newest rep did, null before the first one. */
     val lastHit: Hit? = null,
+    /** The reps that hit the boss, and their form scores added up. */
+    private val hits: Int = 0,
+    private val points: Int = 0,
 ) {
     /** The boss is beaten. */
     val isWon: Boolean get() = bossHealth == 0
@@ -24,6 +28,9 @@ data class Fight(
 
     /** How much harder the combo makes the critical hits, in percent. */
     val comboBonus: Int get() = (combo * BONUS_PER_CRITICAL).coerceAtMost(HIGHEST_BONUS)
+
+    /** The average form score of all reps in this fight, from 0 to 100. Null before the first one. */
+    val formScore: Int? get() = if (hits == 0) null else (points / hits.toFloat()).roundToInt()
 
     /** Hits the boss with a rep that got this [score]. Once the fight is won, nothing changes anymore. */
     fun hit(score: FormScore): Fight {
@@ -37,6 +44,8 @@ data class Fight(
             bossHealth = (bossHealth - damage).coerceAtLeast(0),
             bestCombo = maxOf(bestCombo, next.combo),
             lastHit = Hit(damage, strength),
+            hits = hits + 1,
+            points = points + score.points,
         )
     }
 

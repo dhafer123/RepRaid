@@ -1,0 +1,253 @@
+package com.dhafer.repraid.fight
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
+import com.dhafer.repraid.R
+import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.reps.Exercise
+import com.dhafer.repraid.ui.OutlinedText
+import com.dhafer.repraid.ui.SlantedButton
+import com.dhafer.repraid.ui.SlantedShape
+import com.dhafer.repraid.ui.StillSprite
+import com.dhafer.repraid.ui.asTextSize
+import com.dhafer.repraid.ui.slash
+import com.dhafer.repraid.ui.theme.HeroColors
+import com.dhafer.repraid.ui.theme.Ink
+import com.dhafer.repraid.ui.theme.LocalHeroColors
+import com.dhafer.repraid.ui.theme.Paper
+import com.dhafer.repraid.ui.theme.RepRaidTheme
+
+/** The end of a won fight: the hero, the numbers of this fight and the way to the next one. */
+@Composable
+fun VictoryScreen(
+    hero: Hero,
+    @StringRes bossName: Int,
+    exercise: Exercise,
+    reps: Int,
+    /** The average of all reps. */
+    formScore: Int,
+    bestCombo: Int,
+    onFightAgain: () -> Unit,
+    onHome: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(Ink),
+    ) {
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // On small screens, with big text and on a phone turned on its side, everything but the buttons scrolls.
+            val smallest = 320.dp + 200.dp * LocalDensity.current.fontScale
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .height(maxHeight.coerceAtLeast(smallest)),
+            ) {
+                Winner(hero, Modifier.weight(1f))
+                Results(bossName, exercise, reps, formScore, bestCombo)
+            }
+        }
+        Column(
+            Modifier
+                .navigationBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp),
+        ) {
+            SlantedButton(
+                text = stringResource(R.string.fight_again),
+                onClick = onFightAgain,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(
+                onClick = onHome,
+                colors = ButtonDefaults.textButtonColors(contentColor = Paper),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(text = stringResource(R.string.back_home), style = MaterialTheme.typography.titleLarge)
+            }
+        }
+    }
+}
+
+/** The poster: the title above the hero. */
+@Composable
+private fun Winner(hero: Hero, modifier: Modifier = Modifier) {
+    val colors = LocalHeroColors.current
+    // Ignores the phone's font setting, because a bigger title would break in the middle of the word.
+    val titleSize = 96.dp.asTextSize()
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind { poster(colors) }
+            .statusBarsPadding(),
+    ) {
+        OutlinedText(
+            text = stringResource(R.string.victory_title),
+            style = MaterialTheme.typography.displayLarge.copy(fontSize = titleSize, lineHeight = titleSize),
+            outlineWidth = 8.dp,
+            modifier = Modifier
+                .padding(top = 20.dp)
+                .rotate(-5f)
+                .semantics { heading() },
+        )
+        StillSprite(
+            picture = hero.victory,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .offset(y = 8.dp), // With the feet a bit over the edge.
+        )
+    }
+}
+
+/** What the player did in this fight. */
+@Composable
+private fun Results(
+    @StringRes bossName: Int,
+    exercise: Exercise,
+    reps: Int,
+    formScore: Int,
+    bestCombo: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.padding(top = 16.dp, start = 24.dp, end = 24.dp),
+    ) {
+        // Each slab starts farther left than the one above, so together they lean like their ends.
+        Result(
+            label = stringResource(
+                when (exercise) {
+                    Exercise.Squats -> R.string.exercise_squats
+                    Exercise.PushUps -> R.string.exercise_push_ups
+                },
+            ),
+            value = reps.toString(),
+            shift = 24.dp,
+        )
+        Result(
+            label = stringResource(R.string.victory_form_score),
+            value = formScore.toString(),
+            shift = 12.dp,
+            color = LocalHeroColors.current.base,
+            textColor = Paper,
+        )
+        Result(
+            label = stringResource(R.string.victory_best_combo),
+            value = stringResource(R.string.victory_combo, bestCombo),
+            shift = 0.dp,
+        )
+        Text(
+            text = stringResource(R.string.victory_beaten, stringResource(bossName)),
+            color = Paper,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+/** One number on its slab, which is pushed to the right by [shift]. */
+@Composable
+private fun Result(label: String, value: String, shift: Dp, color: Color = Paper, textColor: Color = Ink) {
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(start = shift, end = 24.dp - shift)
+            .fillMaxWidth()
+            .background(color, SlantedShape(slant = 12.dp))
+            .semantics(mergeDescendants = true) {} // Read aloud as one: the name and its number.
+            .padding(horizontal = 24.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = label,
+            color = textColor,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Text(text = value, color = textColor, style = MaterialTheme.typography.headlineMedium)
+    }
+}
+
+/** The hero's colors, down to an edge that climbs to the right. Below it is ink, like behind the numbers. */
+private fun DrawScope.poster(hero: HeroColors) {
+    drawRect(hero.base)
+    slash(Paper, leftTop = 0.50f, leftBottom = 0.88f)
+    slash(hero.light, leftTop = 0.88f, leftBottom = 1f)
+    val edge = Path().apply {
+        moveTo(0f, size.height)
+        lineTo(size.width, size.height - size.width * 0.16f)
+        lineTo(size.width, size.height)
+        close()
+    }
+    drawPath(edge, Ink)
+}
+
+@Preview(widthDp = 384, heightDp = 757)
+@Composable
+private fun VictoryPreview() = PreviewVictory(Hero.Male, Exercise.Squats)
+
+@Preview(widthDp = 384, heightDp = 757)
+@Composable
+private fun VictoryFemalePreview() = PreviewVictory(Hero.Female, Exercise.PushUps)
+
+@Preview(widthDp = 360, heightDp = 592, fontScale = 1.5f)
+@Composable
+private fun VictoryBigTextPreview() = PreviewVictory(Hero.Female, Exercise.PushUps)
+
+@Preview(widthDp = 757, heightDp = 360)
+@Composable
+private fun VictoryOnItsSidePreview() = PreviewVictory(Hero.Male, Exercise.Squats)
+
+@Composable
+private fun PreviewVictory(hero: Hero, exercise: Exercise) {
+    RepRaidTheme(hero.colors) {
+        VictoryScreen(
+            hero = hero,
+            bossName = R.string.boss_snooze_slime,
+            exercise = exercise,
+            reps = 24,
+            formScore = 88,
+            bestCombo = 7,
+            onFightAgain = {},
+            onHome = {},
+        )
+    }
+}
