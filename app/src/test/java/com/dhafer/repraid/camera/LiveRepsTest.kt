@@ -161,6 +161,31 @@ class LiveRepsTest {
     }
 
     @Test
+    fun `behind the versus intro nobody counts down, and a new fight waits for it`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        viewModel.isOnHold = true
+        backgroundScope.launch { viewModel.runCamera(owner) }
+
+        getReady()
+        assertTrue(viewModel.stage.value is SetStage.GetInPosition)
+        viewModel.isOnHold = false
+        hold(155f, forMs = 1_000)
+        assertEquals(SetStage.Countdown(3), viewModel.stage.value) // Not a part of it already gone.
+        getReady()
+        squat()
+        assertEquals(1, viewModel.reps.value)
+
+        viewModel.isOnHold = true
+        viewModel.startNewFight()
+        getReady()
+        squat()
+        assertTrue(viewModel.stage.value is SetStage.GetInPosition)
+        assertEquals(0, viewModel.reps.value)
+        assertEquals(Fight(SnoozeSlime), viewModel.fight.value)
+    }
+
+    @Test
     fun `each rep hits the chosen boss, also in the next fight`() = runTest(UnconfinedTestDispatcher()) {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val opponent = Opponent("test", Boss(health = 20), SnoozeSlimeSprites)

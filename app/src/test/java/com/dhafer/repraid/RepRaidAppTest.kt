@@ -122,7 +122,7 @@ class RepRaidAppTest {
         HeroStore(compose.activity).hero = Hero.Female
         compose.setContent(app)
         openSetUp()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.waitForIdle()
         assertEquals(Hero.Female, cameraHero)
         assertEquals(FemaleHeroColors, heroColors)
@@ -149,11 +149,11 @@ class RepRaidAppTest {
         compose.setContent(app)
         openSetUp()
         compose.onNodeWithText("Push-ups").performClick()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.onNodeWithText("Camera for PushUps").assertIsDisplayed()
 
         goBack()
-        compose.onNodeWithText("Open camera").assertIsDisplayed()
+        compose.onNodeWithText("Let's go!").assertIsDisplayed()
         compose.onNodeWithText("Push-ups").assertIsSelected()
     }
 
@@ -161,13 +161,13 @@ class RepRaidAppTest {
     fun `every visit to the camera is a new set`() {
         compose.setContent(app)
         openSetUp()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.waitForIdle()
         goBack()
         assertTrue(sets.single().isCleared)
 
         compose.onNodeWithText("Push-ups").performClick()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.onNodeWithText("Camera for PushUps").assertIsDisplayed()
         assertEquals(2, sets.size)
         assertNotSame(sets[0], sets[1])
@@ -179,7 +179,7 @@ class RepRaidAppTest {
         compose.activityRule.scenario.onActivity { it.setContent(content = app) }
         openSetUp()
         compose.onNodeWithText("Push-ups").performClick()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.waitForIdle()
 
         compose.activityRule.scenario.recreate()
@@ -203,7 +203,7 @@ class RepRaidAppTest {
         compose.onNodeWithText("Ready to fight").assertIsDisplayed()
         compose.onNodeWithText("Fight Snooze Slime").performClick()
         compose.onNodeWithText("Pick your attack").assertIsDisplayed()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.onNodeWithText("Camera for Squats").assertIsDisplayed()
 
         goBack()
@@ -252,7 +252,7 @@ class RepRaidAppTest {
         compose.onNode(hasText("Snooze Slime") and hasText("Ready to fight")).assertIsNotSelected()
 
         compose.onNodeWithText("Fight Couch Golem").performClick()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.onNodeWithText("Boss with 60 health").assertIsDisplayed()
 
         compose.activityRule.scenario.recreate()
@@ -281,7 +281,7 @@ class RepRaidAppTest {
         }
         compose.onNodeWithText("60 health").performScrollTo().assertIsDisplayed()
         openSetUp()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.waitForIdle()
         for (timeMs in 0L..4_500L step 50) {
             camera.takePicture(timeMs)
@@ -295,7 +295,7 @@ class RepRaidAppTest {
     fun `the button in the camera leads back to the set up`() {
         compose.setContent(app)
         openSetUp()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.onNodeWithText("Back to set up").performClick()
         compose.onNodeWithText("Pick your attack").assertIsDisplayed()
         goBack()
@@ -308,7 +308,7 @@ class RepRaidAppTest {
         compose.onNodeWithText("All bosses").performClick()
         compose.onNodeWithText("Fight Snooze Slime").performClick()
         compose.onNodeWithText("Push-ups").performClick()
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.onNodeWithText("Back home").performClick()
         assertHome()
         assertTrue(sets.single().isCleared)
@@ -351,7 +351,7 @@ class RepRaidAppTest {
         }
         openSetUp()
         assertEquals(0, camera.starts)
-        compose.onNodeWithText("Open camera").performClick()
+        compose.onNodeWithText("Let's go!").performClick()
         compose.waitForIdle()
         assertEquals(1, camera.starts)
         assertEquals(1, camera.running)

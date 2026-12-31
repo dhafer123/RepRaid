@@ -28,7 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** With animations turned off in the phone's settings, one screen simply follows the other. */
+/** With animations turned off in the phone's settings, one screen simply follows the other. The versus intro is a still picture. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -61,7 +61,9 @@ class AnimationsOffTest {
         compose.onNodeWithText("Ready to fight").assertIsDisplayed()
         compose.onNodeWithText("Fight Snooze Slime").performClick()
         compose.mainClock.advanceTimeBy(500)
-        assertOneChange("fight") { compose.onNodeWithText("Open camera").performClick() }
+        assertOneChange("versus intro") { compose.onNodeWithText("Let's go!").performClick() }
+        compose.onNodeWithText("VS").assertIsDisplayed()
+        assertOneChange("fight") { compose.mainClock.advanceTimeBy(1_000) }
         assertOneChange("back from the fight") { goBack() }
         compose.onNodeWithText("Pick your attack").assertIsDisplayed()
     }

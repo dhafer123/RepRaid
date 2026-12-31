@@ -106,6 +106,10 @@ class CameraViewModel(
     /** How far down the player is, so the hero can copy them. Always up while the fight is paused. */
     val depth: StateFlow<Depth> = _depth.asStateFlow()
 
+    /** True while something covers the screen. Nobody counts down then, because the player couldn't see it. */
+    @Volatile
+    var isOnHold = false
+
     /** Back to getting in position, starting with the next picture. After the countdown it counts from 0. */
     fun startNewFight() {
         newFightAsked.set(true)
@@ -163,6 +167,11 @@ class CameraViewModel(
             _reps.value = 0
             _form.value = null
             _fight.value = Fight(opponent.boss)
+        }
+        if (isOnHold) {
+            _depth.value = Depth.Up
+            _stage.value = countdown.stage
+            return
         }
         if (_fight.value.isWon) { // The winner may walk up to the phone, without pausing or counting anything.
             _depth.value = Depth.Up

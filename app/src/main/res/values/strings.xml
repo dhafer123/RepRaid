@@ -44,7 +44,10 @@
     <string name="push_ups_step_1">Lean the phone upright against something on the floor, with the screen toward you.</string>
     <string name="push_ups_step_2">Take 3 big steps back.</string>
     <string name="push_ups_step_3">Lie down at an angle to it, with your head closer than your feet.</string>
-    <string name="set_up_open_camera">Open camera</string>
+    <string name="set_up_go">Let\'s go!</string>
+
+    <!-- Read aloud on the versus intro: double tap to skip. -->
+    <string name="versus_skip">Skip</string>
 
     <string name="tracking_starting">Loading body tracking</string>
     <string name="tracking_body">Body found, %1$d per second</string>

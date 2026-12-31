@@ -22,6 +22,9 @@ import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.bosses.opponent
 import com.dhafer.repraid.camera.CameraScreen
 import com.dhafer.repraid.camera.cameraViewModel
+import com.dhafer.repraid.fight.VERSUS_CLOSED_MS
+import com.dhafer.repraid.fight.VersusScreen
+import com.dhafer.repraid.fight.rememberVersusIntro
 import com.dhafer.repraid.hero.ChooseHeroScreen
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
@@ -30,6 +33,7 @@ import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.setup.SetUpScreen
 import com.dhafer.repraid.ui.GlideBetween
 import com.dhafer.repraid.ui.GlidingScreen
+import com.dhafer.repraid.ui.KeepOldScreen
 import com.dhafer.repraid.ui.WipedAway
 import com.dhafer.repraid.ui.glideAway
 import com.dhafer.repraid.ui.glideOver
@@ -56,20 +60,31 @@ class FightVisit(
     val hero: Hero,
     val opponent: Opponent,
     val exercise: Exercise,
+    /** The versus intro is in front of the fight, and nothing of it can be seen. */
+    val isCovered: Boolean,
     /** Back to the set up. */
     val onBack: () -> Unit,
+    /** After a won fight: the intro plays again, and [isCovered] says when to start over behind it. */
+    val onFightAgain: () -> Unit,
     val onHome: () -> Unit,
 )
 
 /**
  * On the first launch the player chooses a hero, and everything after that has the hero's colors.
- * [fight] is what "Open camera" shows. Tests pass their own, and their own [bosses].
+ * [fight] is what comes after "Let's go!" and the versus intro. Tests pass their own, and their own [bosses].
  */
 @Composable
 fun RepRaidApp(
     bosses: List<ListedBoss> = AllBosses,
     fight: @Composable (FightVisit) -> Unit = {
-        CameraScreen(cameraViewModel(it.opponent, it.exercise), it.hero, it.onBack, it.onHome)
+        CameraScreen(
+            viewModel = cameraViewModel(it.opponent, it.exercise),
+            hero = it.hero,
+            onBack = it.onBack,
+            onHome = it.onHome,
+            isCovered = it.isCovered,
+            onFightAgain = it.onFightAgain,
+        )
     },
 ) {
     val context = LocalContext.current
@@ -131,21 +146,31 @@ private fun Screens(hero: Hero, bosses: List<ListedBoss>, fight: @Composable (Fi
                         hero = hero,
                         exercise = exercise,
                         onChoose = { exercise = it },
-                        onOpenCamera = { backStack.open(FightKey(key.bossId, exercise), from = key) },
+                        onGo = { backStack.open(FightKey(key.bossId, exercise), from = key) },
                     )
                 }
             }
             entry<FightKey> { key ->
-                LocalNavAnimatedContentScope.current.WipedAway(isClosed = key !in backStack) {
-                    fight(
-                        FightVisit(
-                            hero = hero,
-                            opponent = bosses.opponent(key.bossId),
-                            exercise = key.exercise,
-                            onBack = { backStack.remove(key) },
-                            onHome = backStack::goHome,
-                        ),
-                    )
+                val opponent = bosses.opponent(key.bossId)
+                val intro = rememberVersusIntro()
+                with(LocalNavAnimatedContentScope.current) {
+                    KeepOldScreen(VERSUS_CLOSED_MS + 100) // The set up, until the intro is in front of it.
+                    WipedAway(isClosed = key !in backStack) {
+                        if (intro.canCameraStart) {
+                            fight(
+                                FightVisit(
+                                    hero = hero,
+                                    opponent = opponent,
+                                    exercise = key.exercise,
+                                    isCovered = intro.isCovering,
+                                    onBack = { backStack.remove(key) },
+                                    onFightAgain = intro::playAgain,
+                                    onHome = backStack::goHome,
+                                ),
+                            )
+                        }
+                        VersusScreen(intro, hero, opponent.sprites)
+                    }
                 }
             }
         },

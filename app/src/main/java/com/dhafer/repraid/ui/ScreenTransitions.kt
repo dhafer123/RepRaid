@@ -136,6 +136,18 @@ fun AnimatedVisibilityScope.WipedAway(isClosed: Boolean, content: @Composable ()
 }
 
 /**
+ * For a new screen that needs [millis] to cover the old one, but isn't a [GlidingScreen].
+ * Without this, the old one is gone in the first moment.
+ */
+@Composable
+fun AnimatedVisibilityScope.KeepOldScreen(millis: Int) {
+    transition.animateFloat(
+        transitionSpec = { tween(if (targetState == EnterExitState.Visible) millis else 0) },
+        label = "keep old screen",
+    ) { if (it == EnterExitState.PreEnter) 0f else 1f }
+}
+
+/**
  * A screen that is on its way out is still seen, but taps go to the other one.
  * For that it is moved far away, and only its drawing is moved back.
  */

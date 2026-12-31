@@ -91,6 +91,10 @@ fun CameraScreen(
     /** After a won fight. */
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The versus intro hides this screen. A new fight gets ready behind it, and waits for the intro to go. */
+    isCovered: Boolean = false,
+    /** After a won fight. In the app, this plays the versus intro again. */
+    onFightAgain: () -> Unit = viewModel::startNewFight,
     settings: EffectSettings = rememberEffectSettings(),
     effects: FightEffects = rememberFightEffects(settings),
 ) {
@@ -103,6 +107,12 @@ fun CameraScreen(
     val strike = rememberStrike(fight)
     PlayEffects(strike, effects)
     var panelHeight by remember { mutableStateOf(0.dp) }
+
+    // Before the camera, so that not even the first picture counts too early.
+    LaunchedEffect(viewModel, isCovered) {
+        viewModel.isOnHold = isCovered
+        if (isCovered) viewModel.startNewFight()
+    }
 
     // Starts with this screen, and is cancelled when the screen goes away.
     LaunchedEffect(lifecycleOwner) {
@@ -148,7 +158,7 @@ fun CameraScreen(
                 if (victory != null) {
                     // Covers the camera picture. The camera stays on, so that the next fight starts without a wait.
                     CompositionLocalProvider(LocalEntrance provides victory) {
-                        VictoryLayer(viewModel, strike.shownFight, hero, onHome)
+                        VictoryLayer(viewModel, strike.shownFight, hero, onFightAgain, onHome)
                     }
                 }
             }
@@ -227,7 +237,13 @@ private fun BoxScope.GetReadyLayer(
 
 /** The end of a won fight. */
 @Composable
-private fun VictoryLayer(viewModel: CameraViewModel, fight: Fight, hero: Hero, onHome: () -> Unit) {
+private fun VictoryLayer(
+    viewModel: CameraViewModel,
+    fight: Fight,
+    hero: Hero,
+    onFightAgain: () -> Unit,
+    onHome: () -> Unit,
+) {
     val reps by viewModel.reps.collectAsStateWithLifecycle()
     VictoryScreen(
         hero = hero,
@@ -236,7 +252,7 @@ private fun VictoryLayer(viewModel: CameraViewModel, fight: Fight, hero: Hero, o
         reps = reps,
         formScore = fight.formScore ?: 0, // Always there, because nobody wins without a rep.
         bestCombo = fight.bestCombo,
-        onFightAgain = viewModel::startNewFight,
+        onFightAgain = onFightAgain,
         onHome = onHome,
     )
 }

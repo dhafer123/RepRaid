@@ -58,7 +58,7 @@ fun SetUpScreen(
     hero: Hero,
     exercise: Exercise,
     onChoose: (Exercise) -> Unit,
-    onOpenCamera: () -> Unit,
+    onGo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val entrance = LocalEntrance.current
@@ -88,9 +88,8 @@ fun SetUpScreen(
             Steps(exercise)
         }
         SlantedButton(
-            text = stringResource(R.string.set_up_open_camera),
-            onClick = onOpenCamera,
-            icon = painterResource(R.drawable.ic_camera),
+            text = stringResource(R.string.set_up_go),
+            onClick = onGo,
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
@@ -276,5 +275,5 @@ private fun SmallScreenBigTextPreview() = PreviewSetUp(Exercise.PushUps)
 
 @Composable
 private fun PreviewSetUp(exercise: Exercise, hero: Hero = Hero.Male) {
-    RepRaidTheme(hero.colors) { SetUpScreen(hero, exercise, onChoose = {}, onOpenCamera = {}) }
+    RepRaidTheme(hero.colors) { SetUpScreen(hero, exercise, onChoose = {}, onGo = {}) }
 }

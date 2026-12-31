@@ -25,6 +25,8 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -145,9 +147,9 @@ class ScreenTransitionsTest {
         tapMainButton() // "Fight"
         compose.mainClock.advanceTimeBy(100)
         compose.onNodeWithText("Pick your attack").assertIsDisplayed()
-        tapMainButton() // "Open camera"
+        tapMainButton() // "Let's go!"
         compose.mainClock.advanceTimeBy(100)
-        assertTrue(isCameraOn)
+        compose.onNode(hasText("VS") and hasClickAction()).assertExists() // Home still has its own "VS".
     }
 
     @Test
@@ -172,6 +174,7 @@ class ScreenTransitionsTest {
         tapMainButton()
         rest()
         tapMainButton()
+        rest() // Now the versus intro shows.
         rest()
         assertEquals(setOf(camera.toArgb()), colors(draw()))
 
@@ -222,6 +225,7 @@ class ScreenTransitionsTest {
         tapMainButton()
         rest()
         tapMainButton()
+        rest() // Now the versus intro shows.
         rest()
         gesture { dispatchOnBackStarted(at(0f)) }
         for (progress in listOf(0.2f, 0.5f, 0.9f)) {
