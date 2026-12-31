@@ -21,6 +21,7 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.FakeFightEffects
 import com.dhafer.repraid.fight.HitStrength
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.history.FinishedFight
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyAt
 import com.dhafer.repraid.pose.bodyWithKnees
@@ -55,6 +56,7 @@ class CameraScreenTest {
 
     private var wentBack = false
     private var wentHome = false
+    private var cardFight: FinishedFight? = null
     private val effects = FakeFightEffects()
 
     /** Sets the content like the real activity, which does it again after the phone is turned. */
@@ -69,6 +71,7 @@ class CameraScreenTest {
                     hero = Hero.Male,
                     onBack = { wentBack = true },
                     onHome = { wentHome = true },
+                    onMakeCard = { cardFight = it },
                     settings = remember { EffectSettings(activity) },
                 )
             }
@@ -255,6 +258,12 @@ class CameraScreenTest {
         showScreen()
         assertNumbers()
         assertEquals(1, effects.victories)
+
+        compose.onNodeWithText("Make victory card").performClick()
+        val fight = checkNotNull(cardFight)
+        assertEquals("snooze-slime", fight.bossId)
+        assertEquals(Exercise.Squats, fight.exercise)
+        assertEquals(listOf(24, 81, 4), listOf(fight.reps, fight.formScore, fight.bestCombo))
     }
 
     @Test

@@ -128,8 +128,23 @@
     <!-- After a won fight, for the legs or the arms. -->
     <string name="victory_level_up">%1$s level %2$d!</string>
     <string name="victory_xp">%1$s +%2$d XP</string>
+    <string name="victory_make_card">Make victory card</string>
     <string name="fight_again">Fight again</string>
     <string name="back_home">Back home</string>
+
+    <!-- The picture of a won fight, to show to friends. -->
+    <string name="card_title">Show it off</string>
+    <string name="card_knock_out">KO!</string>
+    <!-- The boss, and the reps it took. -->
+    <plurals name="card_squats">
+        <item quantity="one">I beat %2$s\nwith %1$d squat</item>
+        <item quantity="other">I beat %2$s\nwith %1$d squats</item>
+    </plurals>
+    <plurals name="card_push_ups">
+        <item quantity="one">I beat %2$s\nwith %1$d push-up</item>
+        <item quantity="other">I beat %2$s\nwith %1$d push-ups</item>
+    </plurals>
+    <string name="card_score">Form score %1$d, best combo x%2$d</string>
 
     <string name="record_start">Record</string>
     <string name="record_stop">Stop</string>

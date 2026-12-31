@@ -133,6 +133,11 @@ class CameraViewModel @AssistedInject constructor(
     /** What the player got for winning this fight. Null before that, and when the saved fights can't be read. */
     val levelGain: StateFlow<LevelGain?> = _levelGain.asStateFlow()
 
+    private val _finishedFight = MutableStateFlow<FinishedFight?>(null)
+
+    /** The won fight as it was saved, for the victory card. Null before that. */
+    val finishedFight: StateFlow<FinishedFight?> = _finishedFight.asStateFlow()
+
     private val _depth = MutableStateFlow(Depth.Up)
 
     /** How far down the player is, so the hero can copy them. Always up while the fight is paused. */
@@ -201,6 +206,7 @@ class CameraViewModel @AssistedInject constructor(
             _form.value = null
             _fight.value = Fight(opponent.boss)
             _levelGain.value = null
+            _finishedFight.value = null
         }
         if (isOnHold) {
             _depth.value = Depth.Up
@@ -244,6 +250,7 @@ class CameraViewModel @AssistedInject constructor(
             bestCombo = fight.bestCombo,
         )
         _levelGain.value = levels?.gainFrom(finished) // Before saving, which adds this fight to the levels.
+        _finishedFight.value = finished
         history.save(finished)
     }
 

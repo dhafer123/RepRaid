@@ -50,6 +50,7 @@ import com.dhafer.repraid.fight.Strike
 import com.dhafer.repraid.fight.VictoryScreen
 import com.dhafer.repraid.fight.rememberStrike
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.history.FinishedFight
 import com.dhafer.repraid.pose.Skeleton
 import com.dhafer.repraid.record.RecorderPanel
 import com.dhafer.repraid.reps.BodyFrame
@@ -80,6 +81,8 @@ fun CameraScreen(
     onBack: () -> Unit,
     /** After a won fight. */
     onHome: () -> Unit,
+    /** After a won fight, with that fight. */
+    onMakeCard: (FinishedFight) -> Unit,
     modifier: Modifier = Modifier,
     /** The versus intro hides this screen. A new fight gets ready behind it, and waits for the intro to go. */
     isCovered: Boolean = false,
@@ -150,7 +153,7 @@ fun CameraScreen(
                 if (victory != null) {
                     // Covers the camera picture. The camera stays on, so that the next fight starts without a wait.
                     CompositionLocalProvider(LocalEntrance provides victory) {
-                        VictoryLayer(viewModel, strike.shownFight, hero, onFightAgain, onHome)
+                        VictoryLayer(viewModel, strike.shownFight, hero, onMakeCard, onFightAgain, onHome)
                     }
                 }
             }
@@ -233,11 +236,13 @@ private fun VictoryLayer(
     viewModel: CameraViewModel,
     fight: Fight,
     hero: Hero,
+    onMakeCard: (FinishedFight) -> Unit,
     onFightAgain: () -> Unit,
     onHome: () -> Unit,
 ) {
     val reps by viewModel.reps.collectAsStateWithLifecycle()
     val levelGain by viewModel.levelGain.collectAsStateWithLifecycle()
+    val finishedFight by viewModel.finishedFight.collectAsStateWithLifecycle()
     VictoryScreen(
         hero = hero,
         bossName = viewModel.opponent.name,
@@ -246,6 +251,7 @@ private fun VictoryLayer(
         formScore = fight.formScore ?: 0, // Always there, because nobody wins without a rep.
         bestCombo = fight.bestCombo,
         levelGain = levelGain,
+        onMakeCard = { finishedFight?.let(onMakeCard) },
         onFightAgain = onFightAgain,
         onHome = onHome,
     )

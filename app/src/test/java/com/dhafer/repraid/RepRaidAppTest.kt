@@ -33,6 +33,7 @@ import com.dhafer.repraid.camera.fightAgainst
 import com.dhafer.repraid.camera.slimeFight
 import com.dhafer.repraid.fight.Boss
 import com.dhafer.repraid.fight.BossSprites
+import com.dhafer.repraid.fight.FakeFightEffects
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
@@ -306,6 +307,7 @@ class RepRaidAppTest {
                     hero = visit.hero,
                     onBack = visit.onBack,
                     onHome = visit.onHome,
+                    onMakeCard = visit.onMakeCard,
                 )
             }
         }
@@ -319,6 +321,56 @@ class RepRaidAppTest {
         }
         compose.waitUntil { compose.onAllNodesWithText("60 / 60").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Couch Golem").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a won fight opens its victory card, and going back leads to the victory`() {
+        HeroStore(compose.activity).hero = Hero.Female
+        val camera = FakeFrontCamera()
+        val tracker = FakeBodyTracker()
+        // Three clean squats, 22 + 24 + 26, are enough for the 60 health of this boss.
+        tracker.bodyIn = { if (it >= 4_000 && it % 1_000 < 500) bodyWithKnees(60f, 60f) else bodyWithKnees(155f, 155f) }
+        val effects = FakeFightEffects()
+        val content = @Composable {
+            TestApp(bosses = listOf(testBoss)) { visit ->
+                CameraScreen(
+                    viewModel = viewModel { fightAgainst(visit.opponent, camera, visit.exercise, effects = effects) { tracker } },
+                    hero = visit.hero,
+                    onBack = visit.onBack,
+                    onHome = visit.onHome,
+                    onMakeCard = visit.onMakeCard,
+                )
+            }
+        }
+        compose.activityRule.scenario.onActivity { it.setContent(content = content) }
+        openSetUp()
+        compose.onNodeWithText("Let's go!").performClick()
+        compose.waitForIdle()
+        for (timeMs in 0L..6_900L step 50) {
+            camera.takePicture(timeMs)
+            compose.waitUntil { tracker.seen.lastOrNull() == timeMs }
+        }
+        compose.waitUntil { compose.onAllNodesWithText("Make victory card").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Make victory card").performClick()
+
+        val card = hasContentDescription("I beat Couch Golem with 3 squats. Form score 90, best combo x3")
+        compose.waitUntil { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(card).assertIsDisplayed()
+        compose.onNodeWithText("Victory!").assertDoesNotExist()
+        assertEquals(0, camera.running) // Nobody needs it here.
+
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.onActivity { it.setContent(content = content) }
+        compose.waitUntil { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
+
+        goBack()
+        compose.onNodeWithText("Victory!").assertIsDisplayed()
+        compose.onNodeWithText("Show it off").assertDoesNotExist()
+        assertEquals(1, camera.running)
+        assertEquals(1, effects.victories) // The victory notes don't play again.
+        compose.onNodeWithText("Fight again").assertIsDisplayed()
+        compose.onNodeWithText("Back home").performClick()
+        assertHome()
     }
 
     @Test
@@ -375,6 +427,7 @@ class RepRaidAppTest {
                     hero = visit.hero,
                     onBack = visit.onBack,
                     onHome = visit.onHome,
+                    onMakeCard = visit.onMakeCard,
                 )
             }
         }

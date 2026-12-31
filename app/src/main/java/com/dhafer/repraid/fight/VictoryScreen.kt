@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +65,7 @@ import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
-/** The end of a won fight: the hero, the numbers of this fight and the way to the next one. */
+/** The end of a won fight: the hero, the numbers of this fight and the ways on from here. */
 @Composable
 fun VictoryScreen(
     hero: Hero,
@@ -76,6 +77,7 @@ fun VictoryScreen(
     bestCombo: Int,
     /** Null when the saved fights can't be read. */
     levelGain: LevelGain?,
+    onMakeCard: () -> Unit,
     onFightAgain: () -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
@@ -105,20 +107,31 @@ fun VictoryScreen(
                 .glideIn(entrance, From.Below, order = 2),
         ) {
             SlantedButton(
-                text = stringResource(R.string.fight_again),
-                onClick = onFightAgain,
+                text = stringResource(R.string.victory_make_card),
+                onClick = onMakeCard,
+                icon = painterResource(R.drawable.ic_share),
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextButton(
-                onClick = withTapSound(onHome),
-                colors = ButtonDefaults.textButtonColors(contentColor = Paper),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+            // Next to each other, or below each other with big text.
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(text = stringResource(R.string.back_home), style = MaterialTheme.typography.titleLarge)
+                OtherWay(stringResource(R.string.fight_again), onFightAgain)
+                OtherWay(stringResource(R.string.back_home), onHome)
             }
         }
+    }
+}
+
+@Composable
+private fun OtherWay(text: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = withTapSound(onClick),
+        colors = ButtonDefaults.textButtonColors(contentColor = Paper),
+        modifier = Modifier.heightIn(min = 48.dp),
+    ) {
+        Text(text = text, style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -302,6 +315,7 @@ private fun PreviewVictory(hero: Hero, exercise: Exercise) {
             bestCombo = 7,
             // The squats reach level 5, the push-ups stay at 4.
             levelGain = LevelGain(exercise.muscles, 188, Level(if (exercise == Exercise.Squats) 950 else 760)),
+            onMakeCard = {},
             onFightAgain = {},
             onHome = {},
         )

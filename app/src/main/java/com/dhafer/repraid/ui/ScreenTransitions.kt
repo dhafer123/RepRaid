@@ -118,9 +118,10 @@ private fun AnimatedVisibilityScope.Gliding(isCovered: Boolean, isReturning: Boo
  * For the fight, which can't glide: Android draws the camera picture behind the app, where it doesn't move along.
  * When the fight is closed, the hero's lines glide in over it. Behind them the camera goes off,
  * and then they glide away from the next screen. [isClosed] is false while a back gesture can still be cancelled.
+ * When another screen glides in on top of the fight, [isCovered] is true and nothing has to be wiped.
  */
 @Composable
-fun AnimatedVisibilityScope.WipedAway(isClosed: Boolean, content: @Composable () -> Unit) {
+fun AnimatedVisibilityScope.WipedAway(isClosed: Boolean, isCovered: Boolean, content: @Composable () -> Unit) {
     val colors = LocalHeroColors.current
     val progress by transition.animateFloat(
         transitionSpec = { tween(WIPE_MS, easing = LinearEasing) },
@@ -128,10 +129,11 @@ fun AnimatedVisibilityScope.WipedAway(isClosed: Boolean, content: @Composable ()
     ) { if (it == EnterExitState.PostExit) 1f else 0f }
     val isHalfDone by remember { derivedStateOf { progress >= 0.5f } }
 
-    // Not untouchable, because that moves the camera picture too. Once the camera is off, nothing here takes taps.
-    Box {
+    // A closed fight isn't untouchable, because that moves the camera picture too. Once the camera is off, nothing
+    // here takes taps. Only the victory can be covered, and there nobody sees the camera picture.
+    Box(if (isCovered) Modifier.untouchable() else Modifier) {
         if (!isClosed || !isHalfDone) content()
-        Canvas(Modifier.fillMaxSize()) {
+        if (!isCovered) Canvas(Modifier.fillMaxSize()) {
             val cover = when {
                 progress < 0.5f -> progress * 2
                 isClosed -> (1f - progress) * 2

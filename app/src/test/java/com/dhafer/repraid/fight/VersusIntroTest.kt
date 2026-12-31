@@ -267,6 +267,7 @@ class VersusIntroTest {
                 hero = visit.hero,
                 onBack = visit.onBack,
                 onHome = visit.onHome,
+                onMakeCard = visit.onMakeCard,
                 isCovered = visit.isCovered,
                 onFightAgain = visit.onFightAgain,
             )

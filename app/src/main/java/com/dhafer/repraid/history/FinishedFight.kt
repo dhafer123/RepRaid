@@ -3,8 +3,10 @@ package com.dhafer.repraid.history
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 import com.dhafer.repraid.reps.Exercise
+import kotlinx.serialization.Serializable
 
-/** A won fight, with the numbers from the victory screen. */
+/** A won fight, with the numbers from the victory screen. Serializable, because the victory card is opened with it. */
+@Serializable
 @Entity(tableName = "finished_fights")
 data class FinishedFight(
     /** The database gives each fight its number, starting with 1. */

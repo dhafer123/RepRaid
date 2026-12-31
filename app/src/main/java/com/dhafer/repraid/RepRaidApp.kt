@@ -25,6 +25,7 @@ import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.bosses.opponent
 import com.dhafer.repraid.camera.CameraScreen
 import com.dhafer.repraid.camera.CameraViewModel
+import com.dhafer.repraid.card.VictoryCardScreen
 import com.dhafer.repraid.fight.VERSUS_CLOSED_MS
 import com.dhafer.repraid.fight.VersusIntro
 import com.dhafer.repraid.fight.VersusScreen
@@ -76,6 +77,10 @@ data class SetUpKey(val bossId: String) : NavKey
 @Serializable
 data class FightKey(val bossId: String, val exercise: Exercise) : NavKey
 
+/** The picture of a won [fight]. */
+@Serializable
+data class VictoryCardKey(val fight: FinishedFight) : NavKey
+
 /** What a fight needs from the app. */
 class FightVisit(
     val hero: Hero,
@@ -88,6 +93,8 @@ class FightVisit(
     /** After a won fight: the intro plays again, and [isCovered] says when to start over behind it. */
     val onFightAgain: () -> Unit,
     val onHome: () -> Unit,
+    /** After a won fight: opens its victory card. */
+    val onMakeCard: (FinishedFight) -> Unit,
     /** True when the boss is beaten, false when a new fight begins. */
     val onWonChange: (Boolean) -> Unit,
 )
@@ -110,6 +117,7 @@ fun RepRaidApp(
             hero = it.hero,
             onBack = it.onBack,
             onHome = it.onHome,
+            onMakeCard = it.onMakeCard,
             isCovered = it.isCovered,
             onFightAgain = it.onFightAgain,
             onWonChange = it.onWonChange,
@@ -201,7 +209,7 @@ private fun Screens(
                 if (key in backStack) FightMusic(intro, isWon)
                 with(LocalNavAnimatedContentScope.current) {
                     KeepOldScreen(VERSUS_CLOSED_MS + 100) // The set up, until the intro is in front of it.
-                    WipedAway(isClosed = key !in backStack) {
+                    WipedAway(isClosed = key !in backStack, isCovered = key.isCovered(backStack)) {
                         if (intro.canCameraStart) {
                             fight(
                                 FightVisit(
@@ -212,12 +220,18 @@ private fun Screens(
                                     onBack = { backStack.remove(key) },
                                     onFightAgain = intro::playAgain,
                                     onHome = backStack::goHome,
+                                    onMakeCard = { backStack.open(VictoryCardKey(it), from = key) },
                                     onWonChange = { isWon = it },
                                 ),
                             )
                         }
                         VersusScreen(intro, hero, opponent.sprites)
                     }
+                }
+            }
+            entry<VictoryCardKey> { key ->
+                Glide(key, backStack) {
+                    VictoryCardScreen(hero, bosses.opponent(key.fight.bossId).sprites, key.fight)
                 }
             }
         },
@@ -272,9 +286,11 @@ private fun FightMusic(intro: VersusIntro, isWon: Boolean) {
 
 @Composable
 private fun Glide(key: NavKey, backStack: NavBackStack<NavKey>, screen: @Composable () -> Unit) {
-    val isCovered = key in backStack && key != backStack.last()
-    LocalNavAnimatedContentScope.current.GlidingScreen(isCovered, screen)
+    LocalNavAnimatedContentScope.current.GlidingScreen(key.isCovered(backStack), screen)
 }
+
+/** Whether another screen was opened on top of this one. */
+private fun NavKey.isCovered(backStack: NavBackStack<NavKey>) = this in backStack && this != backStack.last()
 
 /** Opens [next]. A quick second tap does nothing, because then [from] isn't the newest screen anymore. */
 private fun NavBackStack<NavKey>.open(next: NavKey, from: NavKey) {
