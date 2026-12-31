@@ -19,10 +19,13 @@ import com.dhafer.repraid.di.CameraModule
 import com.dhafer.repraid.di.TrackingDispatcher
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
+import com.dhafer.repraid.history.FightHistory
+import com.dhafer.repraid.history.FinishedFight
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.record.WorkoutRecorder
+import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.sound.EffectSettings
 import com.dhafer.repraid.sound.GameSounds
 import dagger.Module
@@ -37,6 +40,8 @@ import dagger.hilt.android.testing.UninstallModules
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -90,6 +95,7 @@ class MainActivityTest {
 
     @Inject lateinit var heroStore: HeroStore
     @Inject lateinit var settings: EffectSettings
+    @Inject lateinit var history: FightHistory
 
     @Before
     fun startWithEverythingAllowed() {
@@ -145,6 +151,26 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { assertNotSame(sounds, it.sounds) } // The old ones are closed.
         }
+    }
+
+    @Test
+    fun `a won fight is saved, also when the player leaves right after it`() {
+        heroStore.hero = Hero.Male
+        // Up for the countdown, and then one squat per second.
+        tracker.bodyIn = { if (it >= 4_500 && it % 1_000 >= 500) bodyWithKnees(60f, 60f) else bodyWithKnees(155f, 155f) }
+        fun savedFights() = runBlocking { history.fights.first() }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("Fight")
+            tap("Let's go!")
+            assertEquals(emptyList<FinishedFight>(), savedFights())
+            takePictures(0..22_300) // The last picture finishes the 18th squat.
+        }
+        compose.waitUntil { savedFights().isNotEmpty() }
+        val fight = savedFights().single()
+        assertEquals("snooze-slime", fight.bossId)
+        assertEquals(Exercise.Squats, fight.exercise)
+        assertEquals(18, fight.reps)
     }
 
     @Test

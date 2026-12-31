@@ -1,9 +1,15 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.androidx.room3)
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp) // Runs Hilt, which writes code while the app is built.
+    alias(libs.plugins.ksp) // Runs Hilt and Room, which write code while the app is built.
+}
+
+room3 {
+    // How the tables look in each version. Git keeps them, because an update has to know what it starts from.
+    schemaDirectory("$projectDir/schemas")
 }
 
 android {
@@ -73,6 +79,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.room3.runtime)
     implementation(libs.hilt.android)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.mediapipe.tasks.vision) {
@@ -83,6 +90,7 @@ dependencies {
         exclude(group = "com.google.ai.edge.litert", module = "litert-api")
         exclude(group = "com.google.ai.edge.litert", module = "litert-gpu")
     }
+    ksp(libs.androidx.room3.compiler)
     ksp(libs.hilt.compiler)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)

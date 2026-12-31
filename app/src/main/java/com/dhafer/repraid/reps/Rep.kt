@@ -5,7 +5,7 @@ import com.dhafer.repraid.pose.ViewProblem
 import com.dhafer.repraid.pose.pushUpProblem
 import com.dhafer.repraid.pose.viewProblem
 
-/** What the player does in a set. */
+/** What the player does in a set. The names are saved with each fight, so don't change them. */
 enum class Exercise { Squats, PushUps }
 
 /** How far down the player is. The hero in the fight copies it. */

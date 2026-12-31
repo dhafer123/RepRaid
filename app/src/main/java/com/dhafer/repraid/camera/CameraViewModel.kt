@@ -10,6 +10,8 @@ import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.di.TrackingDispatcher
 import com.dhafer.repraid.fight.Fight
 import com.dhafer.repraid.fight.FightEffects
+import com.dhafer.repraid.history.FightHistory
+import com.dhafer.repraid.history.FinishedFight
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FrameRate
@@ -52,7 +54,7 @@ sealed interface Tracking {
 /**
  * Runs the front camera, hands its picture to the screen and finds the player's body in it.
  * Once the player is in position it counts down, and then each rep is counted, scored and hits the boss.
- * [recorder] saves what was found. Without one, nothing can be recorded.
+ * A won fight goes into the [history]. [recorder] saves what was found. Without one, nothing can be recorded.
  *
  * Hilt makes it, with everything from the `di` package. Only the two [Assisted] ones come from the screen.
  */
@@ -67,6 +69,7 @@ class CameraViewModel @AssistedInject constructor(
     val recorder: WorkoutRecorder?,
     /** The sounds and the vibration of this fight. */
     val effects: FightEffects,
+    private val history: FightHistory,
     /** Makes a new tracker each time it is asked. Loading the model is slow, so that happens away from the main thread. */
     private val newTracker: Provider<BodyTracker>,
 ) : ViewModel() {
@@ -208,12 +211,25 @@ class CameraViewModel @AssistedInject constructor(
             if (rep != null) {
                 val score = rep.score()
                 _form.value = score
-                _fight.value = _fight.value.hit(score)
+                val fight = _fight.value.hit(score)
+                _fight.value = fight
+                if (fight.isWon) save(fight) // Only once, because after this nothing counts anymore.
             }
         }
         _depth.value = if (stage == SetStage.Started) meter.depth else Depth.Up
         _stage.value = stage
     }
+
+    private fun save(fight: Fight) = history.save(
+        FinishedFight(
+            finishedAt = System.currentTimeMillis(),
+            bossId = opponent.id,
+            exercise = exercise,
+            reps = _reps.value,
+            formScore = fight.formScore ?: 0, // Always there, because nobody wins without a rep.
+            bestCombo = fight.bestCombo,
+        ),
+    )
 
     private fun fail(cause: Exception) {
         Log.e(TAG, "The camera didn't start", cause)

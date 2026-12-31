@@ -16,7 +16,7 @@ sealed interface ListedBoss {
 
 /** A boss the player can fight. */
 class Opponent(
-    /** Saved when Android closes the app in the background, so don't change it. Each boss needs its own. */
+    /** Saved with each fight, so don't change it. Each boss needs its own. */
     val id: String,
     val boss: Boss,
     val sprites: BossSprites,

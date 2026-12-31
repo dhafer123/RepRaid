@@ -6,6 +6,9 @@ import com.dhafer.repraid.camera.CameraXFrontCamera
 import com.dhafer.repraid.camera.FrontCamera
 import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.fight.PhoneFightEffects
+import com.dhafer.repraid.history.FightDatabase
+import com.dhafer.repraid.history.FinishedFightDao
+import com.dhafer.repraid.history.fightDatabase
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.MediaPipeBodyTracker
 import com.dhafer.repraid.record.WorkoutRecorder
@@ -25,10 +28,14 @@ import dagger.hilt.android.components.ActivityRetainedComponent
 import dagger.hilt.android.components.ViewModelComponent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ActivityRetainedScoped
+import dagger.hilt.components.SingletonComponent
 import java.io.File
 import javax.inject.Qualifier
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 // The one place that decides what is behind each interface, and how long it lives.
 // Classes that need no decision, like HeroStore, say "@Inject constructor" themselves and aren't in here.
@@ -37,6 +44,28 @@ import kotlinx.coroutines.Dispatchers
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class TrackingDispatcher
+
+/** For work that has to be finished even when the screen that started it is gone. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AppScope
+
+/** What the app keeps for good. There is one of each, because two open databases wouldn't see each other's changes. */
+@Module
+@InstallIn(SingletonComponent::class)
+object HistoryModule {
+    @Provides
+    @Singleton
+    fun database(@ApplicationContext context: Context): FightDatabase = fightDatabase(context)
+
+    @Provides
+    fun finishedFights(database: FightDatabase): FinishedFightDao = database.finishedFights()
+
+    @Provides
+    @Singleton
+    @AppScope
+    fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+}
 
 /** What sees the player. Each fight has its own. */
 @Module
@@ -52,7 +81,7 @@ object CameraModule {
     @TrackingDispatcher
     fun trackingDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
-    /** Only in debug builds. Players are promised that nothing is saved. */
+    /** Only in debug builds. Players are promised that only their fight results are saved. */
     @Provides
     fun workoutRecorder(@ApplicationContext context: Context): WorkoutRecorder? =
         if (BuildConfig.DEBUG) WorkoutRecorder(workoutFolder(context)) else null

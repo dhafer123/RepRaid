@@ -10,7 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The app promises "Nothing is saved or sent". Libraries can break that without a line of our code changing. */
+/** The app promises that it saves only fight results and sends nothing. Libraries can break that without a line of our code changing. */
 @RunWith(AndroidJUnit4::class)
 class PrivacyTest {
 

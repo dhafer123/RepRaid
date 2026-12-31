@@ -10,6 +10,8 @@ import com.dhafer.repraid.fight.Hit
 import com.dhafer.repraid.fight.HitStrength
 import com.dhafer.repraid.fight.SnoozeSlime
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
+import com.dhafer.repraid.history.FakeFinishedFightDao
+import com.dhafer.repraid.history.FightHistory
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.LEFT_WRIST
 import com.dhafer.repraid.pose.RIGHT_WRIST
@@ -24,6 +26,7 @@ import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.FormTip
 import com.dhafer.repraid.reps.SetStage
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -47,13 +50,17 @@ class LiveRepsTest {
     }
     private val camera = FakeFrontCamera()
     private val tracker = FakeBodyTracker()
+    private val savedFights = FakeFinishedFightDao()
     private var timeMs = 0L
 
     private fun TestScope.newViewModel(exercise: Exercise = Exercise.Squats) =
         // A new tracker each time, because leaving the screen closes the old one.
-        slimeFight(camera, exercise, UnconfinedTestDispatcher(testScheduler)) {
+        slimeFight(camera, exercise, UnconfinedTestDispatcher(testScheduler), history = history()) {
             FakeBodyTracker().also { it.bodyIn = tracker.bodyIn }
         }
+
+    private fun TestScope.history() =
+        FightHistory(savedFights, CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
 
     /** Shows the same knee angle for a while, at 20 pictures per second. */
     private fun hold(degrees: Float, forMs: Long = 500) {
@@ -458,6 +465,49 @@ class LiveRepsTest {
         assertEquals(scores.last(), viewModel.fight.value.formScore)
         assertEquals(0, viewModel.fight.value.bestCombo)
         assertEquals(1, viewModel.reps.value)
+    }
+
+    @Test
+    fun `each won fight is saved once, with the numbers of the victory`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        val start = System.currentTimeMillis()
+
+        getReady()
+        hold(100f) // Shallow, so the combo is shorter than the fight.
+        hold(155f)
+        while (!viewModel.fight.value.isWon) {
+            assertEquals(0, savedFights.observeAll().value.size)
+            squat()
+        }
+        val first = savedFights.observeAll().value.single()
+        assertEquals("snooze-slime", first.bossId)
+        assertEquals(Exercise.Squats, first.exercise)
+        assertEquals(viewModel.reps.value, first.reps)
+        assertEquals(viewModel.fight.value.formScore, first.formScore)
+        assertEquals(viewModel.fight.value.bestCombo, first.bestCombo)
+        assertEquals(first.reps - 1, first.bestCombo)
+        assertTrue(first.finishedAt in start..System.currentTimeMillis())
+
+        squat() // The winner does one more.
+        assertEquals(1, savedFights.observeAll().value.size)
+
+        viewModel.startNewFight()
+        getReady()
+        repeat(18) { squat() }
+        assertEquals(listOf(18, first.reps), savedFights.observeAll().value.map { it.reps })
+    }
+
+    @Test
+    fun `a fight the player leaves isn't saved`() = runTest(UnconfinedTestDispatcher()) {
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = newViewModel()
+        val visit = launch { viewModel.runCamera(owner) }
+        getReady()
+        repeat(17) { squat() }
+        visit.cancelAndJoin()
+        assertEquals(0, savedFights.observeAll().value.size)
     }
 
     @Test
