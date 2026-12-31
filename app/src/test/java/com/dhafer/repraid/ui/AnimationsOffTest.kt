@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.TestApp
 import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.ui.theme.RepRaidTheme
+import com.dhafer.repraid.welcome.WelcomeScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -66,6 +67,18 @@ class AnimationsOffTest {
         assertOneChange("fight") { compose.mainClock.advanceTimeBy(1_000) }
         assertOneChange("back from the fight") { goBack() }
         compose.onNodeWithText("Pick your attack").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the fight on the welcome screen stands still`() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalEntrance provides rememberEntrance()) {
+                RepRaidTheme { WelcomeScreen(onStart = {}) }
+            }
+        }
+        val first = picturesAfter {}.single()
+        repeat(10) { assertTrue(picturesAfter {}.single().sameAs(first)) } // One second each.
     }
 
     /** The old picture and then the new one, with nothing in between. */

@@ -84,7 +84,7 @@ fun CameraPermissionGate(heroStore: HeroStore, content: @Composable () -> Unit) 
     }
 }
 
-private fun Context.isCameraAllowed(): Boolean =
+fun Context.isCameraAllowed(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
         PackageManager.PERMISSION_GRANTED
 

@@ -121,7 +121,7 @@ fun BossHealth(fight: Fight, bossSprites: BossSprites, modifier: Modifier = Modi
 
 /** How much the newest hit did. It jumps out when the punch arrives, floats up and fades away. */
 @Composable
-private fun Damage(strike: Strike, modifier: Modifier = Modifier) {
+fun Damage(strike: Strike, modifier: Modifier = Modifier) {
     val hit = strike.shownHit ?: return
     val color = when (hit.strength) {
         HitStrength.Critical -> Critical
