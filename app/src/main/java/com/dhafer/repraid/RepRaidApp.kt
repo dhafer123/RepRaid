@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -32,6 +33,7 @@ import com.dhafer.repraid.hero.ChooseHeroScreen
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.home.HomeScreen
+import com.dhafer.repraid.levels.Levels
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.setup.SetUpScreen
 import com.dhafer.repraid.sound.GameSound
@@ -46,6 +48,7 @@ import com.dhafer.repraid.ui.glideAway
 import com.dhafer.repraid.ui.glideOver
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.serialization.Serializable
@@ -91,6 +94,7 @@ class FightVisit(
 @Composable
 fun RepRaidApp(
     heroStore: HeroStore,
+    levels: Flow<Levels>,
     bosses: List<ListedBoss> = AllBosses,
     fight: @Composable (FightVisit) -> Unit = {
         CameraScreen(
@@ -107,6 +111,8 @@ fun RepRaidApp(
     },
 ) {
     var chosenHero by remember { mutableStateOf(heroStore.hero) }
+    // Collected here, so that home already has the new level when the player comes back from a fight.
+    val newestLevels by levels.collectAsStateWithLifecycle(initialValue = null)
 
     GlideBetween(chosenHero) { hero ->
         when (hero) {
@@ -116,14 +122,19 @@ fun RepRaidApp(
                     chosenHero = it
                 },
             )
-            else -> RepRaidTheme(hero.colors) { Screens(hero, bosses, fight) }
+            else -> RepRaidTheme(hero.colors) { Screens(hero, newestLevels, bosses, fight) }
         }
     }
 }
 
 /** Home, and everything the player can open from there. */
 @Composable
-private fun Screens(hero: Hero, bosses: List<ListedBoss>, fight: @Composable (FightVisit) -> Unit) {
+private fun Screens(
+    hero: Hero,
+    levels: Levels?,
+    bosses: List<ListedBoss>,
+    fight: @Composable (FightVisit) -> Unit,
+) {
     val backStack = rememberNavBackStack(HomeKey)
     // Kept here and not on the set up screen, so the next fight starts with the same exercise.
     var exercise by rememberSaveable { mutableStateOf(Exercise.Squats) }
@@ -150,6 +161,7 @@ private fun Screens(hero: Hero, bosses: List<ListedBoss>, fight: @Composable (Fi
                     HomeScreen(
                         hero = hero,
                         opponent = opponent,
+                        levels = levels,
                         onFight = { backStack.open(SetUpKey(opponent.id), from = key) },
                         onAllBosses = { backStack.open(BossesKey, from = key) },
                     )

@@ -28,6 +28,12 @@
     <string name="home_all_bosses">All bosses</string>
     <string name="home_fight">Fight</string>
 
+    <string name="muscles_legs">Legs</string>
+    <string name="muscles_arms">Arms</string>
+    <string name="level">Level %1$d</string>
+    <!-- Read aloud for the bar below the level. XP are the points for won fights. -->
+    <string name="level_progress">%1$d of %2$d XP</string>
+
     <string name="bosses_title">Bosses</string>
     <string name="bosses_ready">Ready to fight</string>
     <string name="bosses_locked">Coming later</string>
@@ -105,6 +111,9 @@
     <string name="victory_best_combo">Best combo</string>
     <string name="victory_combo">x%1$d</string>
     <string name="victory_beaten">You beat %1$s.</string>
+    <!-- After a won fight, for the legs or the arms. -->
+    <string name="victory_level_up">%1$s level %2$d!</string>
+    <string name="victory_xp">%1$s +%2$d XP</string>
     <string name="fight_again">Fight again</string>
     <string name="back_home">Back home</string>
 

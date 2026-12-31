@@ -174,6 +174,26 @@ class MainActivityTest {
     }
 
     @Test
+    fun `squats raise the legs on home, also after closing the app`() {
+        heroStore.hero = Hero.Male
+        tracker.bodyIn = { if (it >= 4_500 && it % 1_000 >= 500) bodyWithKnees(60f, 60f) else bodyWithKnees(155f, 155f) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitUntilExactlyOneExists(hasText("Legs") and hasText("Level 1"))
+            tap("Fight")
+            tap("Let's go!")
+            takePictures(0..22_300)
+            compose.waitUntilExactlyOneExists(hasText("Legs level 2!"))
+            tap("Back home")
+            compose.waitUntilExactlyOneExists(hasText("Legs") and hasText("Level 2"))
+            compose.onNode(hasText("Arms") and hasText("Level 1")).assertExists()
+        }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitUntilExactlyOneExists(hasText("Legs") and hasText("Level 2"))
+            compose.onNode(hasText("Arms") and hasText("Level 1")).assertExists()
+        }
+    }
+
+    @Test
     fun `all screens have the same switches`() {
         heroStore.hero = Hero.Male
         ActivityScenario.launch(MainActivity::class.java).use {

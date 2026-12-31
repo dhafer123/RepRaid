@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import com.dhafer.repraid.camera.CameraPermissionGate
 import com.dhafer.repraid.hero.HeroStore
+import com.dhafer.repraid.history.FightHistory
 import com.dhafer.repraid.sound.EffectSettings
 import com.dhafer.repraid.sound.GameSounds
 import com.dhafer.repraid.sound.WithGameSounds
@@ -23,6 +24,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     // Android makes the activity, so Hilt can't use its constructor. It fills these in during super.onCreate.
     @Inject lateinit var heroStore: HeroStore
+    @Inject lateinit var history: FightHistory
     @Inject lateinit var settings: EffectSettings
     @Inject lateinit var sounds: GameSounds
 
@@ -40,7 +42,7 @@ class MainActivity : ComponentActivity() {
                     WithGameSounds(settings, sounds) {
                         WithMusic {
                             CameraPermissionGate(heroStore) {
-                                RepRaidApp(heroStore)
+                                RepRaidApp(heroStore, history.levels)
                             }
                         }
                     }

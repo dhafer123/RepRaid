@@ -1,5 +1,6 @@
 package com.dhafer.repraid.camera
 
+import android.database.sqlite.SQLiteDiskIOException
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,6 +13,12 @@ import com.dhafer.repraid.fight.SnoozeSlime
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.history.FakeFinishedFightDao
 import com.dhafer.repraid.history.FightHistory
+import com.dhafer.repraid.history.FinishedFight
+import com.dhafer.repraid.history.FinishedFightDao
+import com.dhafer.repraid.levels.Level
+import com.dhafer.repraid.levels.LevelGain
+import com.dhafer.repraid.levels.Levels
+import com.dhafer.repraid.levels.Muscles
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.LEFT_WRIST
 import com.dhafer.repraid.pose.RIGHT_WRIST
@@ -29,6 +36,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -497,6 +505,52 @@ class LiveRepsTest {
         getReady()
         repeat(18) { squat() }
         assertEquals(listOf(18, first.reps), savedFights.observeAll().value.map { it.reps })
+    }
+
+    @Test
+    fun `a won fight raises the level of its muscles, and the next one goes on from there`() =
+        runTest(UnconfinedTestDispatcher()) {
+            // The arms are far ahead, which must not change anything for the legs.
+            repeat(20) { savedFights.insert(FinishedFight(0, 1_000, "snooze-slime", Exercise.PushUps, 24, 88, 7)) }
+            tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+            val viewModel = newViewModel()
+            backgroundScope.launch { viewModel.runCamera(owner) }
+
+            getReady()
+            repeat(17) { squat() }
+            assertNull(viewModel.levelGain.value)
+            squat()
+            val xp = 100 + viewModel.fight.value.formScore!!
+            assertEquals(LevelGain(Muscles.Legs, xp, before = Level(0)), viewModel.levelGain.value)
+            squat() // The winner does one more.
+            assertEquals(LevelGain(Muscles.Legs, xp, before = Level(0)), viewModel.levelGain.value)
+
+            viewModel.startNewFight()
+            getReady()
+            assertNull(viewModel.levelGain.value)
+            repeat(18) { squat() }
+            assertEquals(Level(xp), viewModel.levelGain.value?.before)
+            assertEquals(Level(2 * xp), Levels(savedFights.observeAll().value).legs)
+        }
+
+    @Test
+    fun `a fight can be won when the saved ones can't be read`() = runTest(UnconfinedTestDispatcher()) {
+        val broken = object : FinishedFightDao by savedFights {
+            override fun observeAll() = flow<List<FinishedFight>> { throw SQLiteDiskIOException() }
+        }
+        tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel = slimeFight(
+            camera,
+            Exercise.Squats,
+            UnconfinedTestDispatcher(testScheduler),
+            history = FightHistory(broken, backgroundScope),
+        ) { tracker }
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        getReady()
+        repeat(18) { squat() }
+        assertTrue(viewModel.fight.value.isWon)
+        assertNull(viewModel.levelGain.value)
+        assertEquals(1, savedFights.observeAll().value.size)
     }
 
     @Test

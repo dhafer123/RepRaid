@@ -237,6 +237,7 @@ private fun VictoryLayer(
     onHome: () -> Unit,
 ) {
     val reps by viewModel.reps.collectAsStateWithLifecycle()
+    val levelGain by viewModel.levelGain.collectAsStateWithLifecycle()
     VictoryScreen(
         hero = hero,
         bossName = viewModel.opponent.name,
@@ -244,6 +245,7 @@ private fun VictoryLayer(
         reps = reps,
         formScore = fight.formScore ?: 0, // Always there, because nobody wins without a rep.
         bestCombo = fight.bestCombo,
+        levelGain = levelGain,
         onFightAgain = onFightAgain,
         onHome = onHome,
     )

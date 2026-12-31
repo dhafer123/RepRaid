@@ -94,7 +94,7 @@ class VersusIntroTest {
     private fun setContent(fight: @Composable (FightVisit) -> Unit = fakeFight) =
         compose.activityRule.scenario.onActivity {
             it.setContent {
-                RepRaidTheme { TestApp(bosses, sounds, fight) }
+                RepRaidTheme { TestApp(bosses, sounds, fight = fight) }
             }
         }
 

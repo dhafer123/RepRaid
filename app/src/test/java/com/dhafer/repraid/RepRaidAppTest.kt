@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -35,6 +36,8 @@ import com.dhafer.repraid.fight.BossSprites
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
+import com.dhafer.repraid.levels.Level
+import com.dhafer.repraid.levels.Levels
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.reps.Exercise
@@ -42,6 +45,10 @@ import com.dhafer.repraid.ui.theme.FemaleHeroColors
 import com.dhafer.repraid.ui.theme.HeroColors
 import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.RepRaidTheme
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -73,6 +80,7 @@ class RepRaidAppTest {
     private var heroColors: HeroColors? = null
     private var cameraHero: Hero? = null
     private var bosses: List<ListedBoss> = AllBosses
+    private var levels: Flow<Levels> = flowOf(Levels())
 
     /** All but the first launch, unless a test clears it. */
     @Before
@@ -82,7 +90,7 @@ class RepRaidAppTest {
 
     private val app = @Composable {
         RepRaidTheme {
-            TestApp(bosses) { visit ->
+            TestApp(bosses, levels = levels) { visit ->
                 cameraHero = visit.hero
                 heroColors = LocalHeroColors.current
                 val set = viewModel { FakeSet(visit.exercise) }
@@ -193,6 +201,30 @@ class RepRaidAppTest {
         assertHome()
         compose.onNodeWithText("Snooze Slime").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("500 health").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `home shows both levels, and what is missing to the next one`() {
+        val saved = MutableStateFlow(Levels(legs = Level(xp = 760)))
+        levels = saved
+        compose.setContent(app)
+        compose.onNode(hasText("Legs") and hasText("Level 4") and hasContentDescription("160 of 400 XP"))
+            .performScrollTo().assertIsDisplayed()
+        val arms = hasText("Arms") and hasText("Level 1")
+        compose.onNode(arms and hasContentDescription("0 of 100 XP")).performScrollTo().assertIsDisplayed()
+
+        saved.value = saved.value.copy(legs = Level(xp = 1_000))
+        compose.onNode(hasText("Legs") and hasText("Level 5")).assertExists()
+        compose.onNode(arms).assertExists()
+    }
+
+    @Test
+    fun `without the saved fights, home shows no levels instead of wrong ones`() {
+        levels = emptyFlow()
+        compose.setContent(app)
+        assertHome()
+        compose.onNodeWithText("Legs").assertDoesNotExist()
+        compose.onNodeWithText("Arms").assertDoesNotExist()
     }
 
     @Test

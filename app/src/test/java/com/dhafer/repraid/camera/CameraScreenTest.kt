@@ -216,6 +216,7 @@ class CameraScreenTest {
         compose.onNode(hasText("Form score") and hasText("90")).performScrollTo().assertIsDisplayed()
         compose.onNode(hasText("Best combo") and hasText("x18")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("You beat Snooze Slime.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Legs level 2!").performScrollTo().assertIsDisplayed()
         // Nothing of the fight is left below the victory.
         compose.onNodeWithText("0 / 500").assertDoesNotExist()
         compose.onNodeWithText("Form 90").assertDoesNotExist()

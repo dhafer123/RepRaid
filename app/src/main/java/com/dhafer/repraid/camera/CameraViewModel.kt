@@ -12,6 +12,9 @@ import com.dhafer.repraid.fight.Fight
 import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.history.FightHistory
 import com.dhafer.repraid.history.FinishedFight
+import com.dhafer.repraid.levels.LevelGain
+import com.dhafer.repraid.levels.Levels
+import com.dhafer.repraid.levels.gainFrom
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FrameRate
@@ -121,6 +124,15 @@ class CameraViewModel @AssistedInject constructor(
     /** The fight against the boss. Each rep hits once. After winning, nothing counts anymore. */
     val fight: StateFlow<Fight> = _fight.asStateFlow()
 
+    /** From all fights before this one. Null until they are loaded. */
+    @Volatile
+    private var levels: Levels? = null
+
+    private val _levelGain = MutableStateFlow<LevelGain?>(null)
+
+    /** What the player got for winning this fight. Null before that, and when the saved fights can't be read. */
+    val levelGain: StateFlow<LevelGain?> = _levelGain.asStateFlow()
+
     private val _depth = MutableStateFlow(Depth.Up)
 
     /** How far down the player is, so the hero can copy them. Always up while the fight is paused. */
@@ -147,6 +159,7 @@ class CameraViewModel @AssistedInject constructor(
                 // Holds only the newest picture. When the model is busy, older ones are dropped.
                 val frames = Channel<CameraFrame>(Channel.CONFLATED)
                 launch(trackingDispatcher) { trackBody(frames) }
+                launch { history.levels.collect { levels = it } }
                 frontCamera.run(
                     owner = owner,
                     onSurfaceRequest = { _surfaceRequest.value = it },
@@ -187,6 +200,7 @@ class CameraViewModel @AssistedInject constructor(
             _reps.value = 0
             _form.value = null
             _fight.value = Fight(opponent.boss)
+            _levelGain.value = null
         }
         if (isOnHold) {
             _depth.value = Depth.Up
@@ -212,24 +226,26 @@ class CameraViewModel @AssistedInject constructor(
                 val score = rep.score()
                 _form.value = score
                 val fight = _fight.value.hit(score)
+                if (fight.isWon) finish(fight) // Only once, because after this nothing counts anymore.
                 _fight.value = fight
-                if (fight.isWon) save(fight) // Only once, because after this nothing counts anymore.
             }
         }
         _depth.value = if (stage == SetStage.Started) meter.depth else Depth.Up
         _stage.value = stage
     }
 
-    private fun save(fight: Fight) = history.save(
-        FinishedFight(
+    private fun finish(fight: Fight) {
+        val finished = FinishedFight(
             finishedAt = System.currentTimeMillis(),
             bossId = opponent.id,
             exercise = exercise,
             reps = _reps.value,
             formScore = fight.formScore ?: 0, // Always there, because nobody wins without a rep.
             bestCombo = fight.bestCombo,
-        ),
-    )
+        )
+        _levelGain.value = levels?.gainFrom(finished) // Before saving, which adds this fight to the levels.
+        history.save(finished)
+    }
 
     private fun fail(cause: Exception) {
         Log.e(TAG, "The camera didn't start", cause)

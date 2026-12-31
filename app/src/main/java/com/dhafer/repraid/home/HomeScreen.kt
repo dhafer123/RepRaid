@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +40,10 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.bosses.SnoozeSlimeOpponent
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.levels.Level
+import com.dhafer.repraid.levels.LevelSlab
+import com.dhafer.repraid.levels.Levels
+import com.dhafer.repraid.levels.Muscles
 import com.dhafer.repraid.sound.EffectSettings
 import com.dhafer.repraid.sound.LocalEffectSettings
 import com.dhafer.repraid.sound.MusicSwitch
@@ -59,11 +64,13 @@ import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
-/** The first screen: the hero against the next boss. The levels and the days in a row come with the saved fights (7). */
+/** The first screen: the hero with their levels, against the next boss. */
 @Composable
 fun HomeScreen(
     hero: Hero,
     opponent: Opponent,
+    /** Null until the saved fights are loaded. */
+    levels: Levels?,
     onFight: () -> Unit,
     onAllBosses: () -> Unit,
     modifier: Modifier = Modifier,
@@ -76,10 +83,12 @@ fun HomeScreen(
     ) {
         BoxWithConstraints(Modifier.weight(1f)) {
             // On small screens, with big text and on a phone turned on its side, the poster scrolls.
-            val smallest = 300.dp + 120.dp * LocalDensity.current.fontScale
+            // This is just enough for the title, both levels and the boss.
+            val smallest = 350.dp + 152.dp * LocalDensity.current.fontScale
             Poster(
                 hero = hero,
                 opponent = opponent,
+                levels = levels,
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
                     .height(maxHeight.coerceAtLeast(smallest)),
@@ -113,7 +122,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier) {
+private fun Poster(hero: Hero, opponent: Opponent, levels: Levels?, modifier: Modifier = Modifier) {
     val colors = LocalHeroColors.current
     val entrance = LocalEntrance.current
     Column(
@@ -125,6 +134,7 @@ private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
+                .zIndex(1f) // On a phone turned on its side, the boss's side climbs up to here.
                 .statusBarsPadding()
                 .padding(start = 24.dp, end = 16.dp, top = 12.dp),
         ) {
@@ -140,16 +150,40 @@ private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier
             SoundSwitch(settings, Modifier.glideIn(entrance, From.Right))
             MusicSwitch(settings, Modifier.glideIn(entrance, From.Right))
         }
-        Sprite(
-            animation = hero.idle,
-            modifier = Modifier
+        Row(
+            Modifier
                 .weight(1f)
-                .fillMaxWidth(0.56f)
-                .zIndex(1f) // In front of the boss's side,
-                .offset(y = 12.dp) // with the feet a bit over its edge.
-                .glideIn(entrance, From.Left),
-        )
+                .zIndex(1f), // In front of the boss's side.
+        ) {
+            Sprite(
+                animation = hero.idle,
+                modifier = Modifier
+                    .weight(0.56f)
+                    .fillMaxHeight()
+                    .offset(y = 12.dp) // With the feet a bit over the edge.
+                    .glideIn(entrance, From.Left),
+            )
+            Box(Modifier.weight(0.44f)) {
+                if (levels != null) {
+                    LevelSlabs(
+                        levels = levels,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 24.dp, end = 12.dp),
+                    )
+                }
+            }
+        }
         BossSide(opponent)
+    }
+}
+
+@Composable
+private fun LevelSlabs(levels: Levels, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Muscles.entries.forEachIndexed { index, muscles ->
+            LevelSlab(muscles, levels[muscles], Modifier.glideIn(LocalEntrance.current, From.Right, order = index))
+        }
     }
 }
 
@@ -241,6 +275,14 @@ private fun HomeOnItsSidePreview() = PreviewHome(Hero.Male)
 @Composable
 private fun PreviewHome(hero: Hero) {
     CompositionLocalProvider(LocalEffectSettings provides EffectSettings(LocalContext.current)) {
-        RepRaidTheme(hero.colors) { HomeScreen(hero, SnoozeSlimeOpponent, onFight = {}, onAllBosses = {}) }
+        RepRaidTheme(hero.colors) {
+            HomeScreen(
+                hero = hero,
+                opponent = SnoozeSlimeOpponent,
+                levels = Levels(legs = Level(xp = 760), arms = Level(xp = 380)),
+                onFight = {},
+                onAllBosses = {},
+            )
+        }
     }
 }

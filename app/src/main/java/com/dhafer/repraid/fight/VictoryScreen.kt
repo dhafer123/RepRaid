@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,10 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.levels.Level
+import com.dhafer.repraid.levels.LevelGain
+import com.dhafer.repraid.levels.label
+import com.dhafer.repraid.levels.muscles
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.sound.withTapSound
 import com.dhafer.repraid.ui.Entrance
@@ -52,6 +57,7 @@ import com.dhafer.repraid.ui.asTextSize
 import com.dhafer.repraid.ui.glideIn
 import com.dhafer.repraid.ui.glidingBackground
 import com.dhafer.repraid.ui.slash
+import com.dhafer.repraid.ui.theme.Critical
 import com.dhafer.repraid.ui.theme.HeroColors
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.LocalHeroColors
@@ -68,6 +74,8 @@ fun VictoryScreen(
     /** The average of all reps. */
     formScore: Int,
     bestCombo: Int,
+    /** Null when the saved fights can't be read. */
+    levelGain: LevelGain?,
     onFightAgain: () -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
@@ -87,7 +95,7 @@ fun VictoryScreen(
                     .height(maxHeight.coerceAtLeast(smallest)),
             ) {
                 Winner(hero, Modifier.weight(1f))
-                Results(bossName, exercise, reps, formScore, bestCombo)
+                Results(bossName, exercise, reps, formScore, bestCombo, levelGain)
             }
         }
         Column(
@@ -157,6 +165,7 @@ private fun Results(
     reps: Int,
     formScore: Int,
     bestCombo: Int,
+    levelGain: LevelGain?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -189,14 +198,33 @@ private fun Results(
             shift = 0.dp,
             order = 2,
         )
-        Text(
-            text = stringResource(R.string.victory_beaten, stringResource(bossName)),
-            color = Paper,
-            style = MaterialTheme.typography.bodyLarge,
+        // Next to each other, or below each other with big text.
+        FlowRow(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .padding(top = 4.dp)
+                .fillMaxWidth()
+                .padding(top = 4.dp, end = 24.dp)
                 .glideIn(LocalEntrance.current, From.Left, order = 2),
-        )
+        ) {
+            Text(
+                text = stringResource(R.string.victory_beaten, stringResource(bossName)),
+                color = Paper,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (levelGain != null) {
+                val muscles = stringResource(levelGain.muscles.label)
+                Text(
+                    text = if (levelGain.isLevelUp) {
+                        stringResource(R.string.victory_level_up, muscles, levelGain.after.number)
+                    } else {
+                        stringResource(R.string.victory_xp, muscles, levelGain.xp)
+                    },
+                    color = if (levelGain.isLevelUp) Critical else LocalHeroColors.current.light,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        }
     }
 }
 
@@ -272,6 +300,8 @@ private fun PreviewVictory(hero: Hero, exercise: Exercise) {
             reps = 24,
             formScore = 88,
             bestCombo = 7,
+            // The squats reach level 5, the push-ups stay at 4.
+            levelGain = LevelGain(exercise.muscles, 188, Level(if (exercise == Exercise.Squats) 950 else 760)),
             onFightAgain = {},
             onHome = {},
         )

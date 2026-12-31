@@ -25,6 +25,7 @@ import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.sound.Track.Fight
 import com.dhafer.repraid.sound.Track.Menu
 import com.dhafer.repraid.ui.theme.RepRaidTheme
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -54,7 +55,7 @@ class MusicTest {
         RepRaidTheme {
             WithGameSounds(remember { EffectSettings(context) }, sounds = { }) {
                 WithMusic(viewModel { Music(player) }) {
-                    RepRaidApp(remember { HeroStore(context) }) { visit ->
+                    RepRaidApp(remember { HeroStore(context) }, levels = emptyFlow()) { visit ->
                         Column {
                             EffectSwitches(LocalEffectSettings.current)
                             Button(onClick = { visit.onWonChange(true) }) { Text("Win") }
