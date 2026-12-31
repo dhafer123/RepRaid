@@ -78,6 +78,7 @@ class SpriteFeetTest {
                 val pictures = group.map { picture(it) }
                 assertEquals(1, pictures.map { it.width to it.height }.toSet().size)
                 for (picture in pictures) {
+                    assertTrue("too high for the stage", picture.height <= 156)
                     val lowest = (0 until picture.height).last { y ->
                         (0 until picture.width).any { x -> picture.getPixel(x, y) ushr 24 != 0 }
                     }

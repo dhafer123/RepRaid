@@ -131,3 +131,30 @@ val CouchGolemSprites = BossSprites(
         crashStep = 4,
     ),
 )
+
+/** The pictures and the columns of the feet come from king.py. */
+val KettleKingSprites = BossSprites(
+    name = R.string.boss_kettle_king,
+    idle = SpriteAnimation(
+        frames = listOf(
+            R.drawable.boss_kettle_king_idle_1,
+            R.drawable.boss_kettle_king_idle_2,
+            R.drawable.boss_kettle_king_idle_3,
+            R.drawable.boss_kettle_king_taunt,
+        ),
+        // The heaviest and slowest of all, and then he points at the hero and laughs.
+        order = listOf(0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 3, 3, 3),
+        stepMillis = 500,
+        feet = 86,
+    ),
+    tired = SpriteAnimation(
+        frames = listOf(R.drawable.boss_kettle_king_tired_1, R.drawable.boss_kettle_king_tired_2),
+        order = listOf(0, 1),
+        stepMillis = 800,
+        feet = 82,
+    ),
+    hit = R.drawable.boss_kettle_king_hit_light,
+    criticalHit = R.drawable.boss_kettle_king_hit_critical,
+    defeated = R.drawable.boss_kettle_king_defeated,
+    hitFeet = 93,
+)

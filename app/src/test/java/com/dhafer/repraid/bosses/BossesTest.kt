@@ -10,12 +10,12 @@ import org.junit.Test
 class BossesTest {
 
     @Test
-    fun `Snooze Slime and Couch Golem are ready, and Kettle King comes later`() {
+    fun `all three bosses are ready to fight, and Kettle King is the last one`() {
         assertEquals(
             listOf(R.string.boss_snooze_slime, R.string.boss_couch_golem, R.string.boss_kettle_king),
             AllBosses.map { it.name },
         )
-        assertEquals(listOf(SnoozeSlimeOpponent, CouchGolemOpponent), AllBosses.filterIsInstance<Opponent>())
+        assertEquals(listOf(SnoozeSlimeOpponent, CouchGolemOpponent, KettleKingOpponent), AllBosses)
     }
 
     @Test
@@ -38,6 +38,7 @@ class BossesTest {
         assertSame(second, bosses.opponent("second"))
         assertSame(SnoozeSlimeOpponent, bosses.opponent("snooze-slime"))
         assertSame(CouchGolemOpponent, bosses.opponent("couch-golem"))
+        assertSame(KettleKingOpponent, bosses.opponent("kettle-king"))
         assertSame(SnoozeSlimeOpponent, bosses.opponent("gone in an update"))
         assertSame(SnoozeSlimeOpponent, bosses.opponent())
     }

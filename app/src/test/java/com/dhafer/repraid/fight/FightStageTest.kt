@@ -216,6 +216,27 @@ class FightStageTest {
         assertTrue(isGolem(R.drawable.boss_couch_golem_defeat_4, defeatFeet))
     }
 
+    @Test
+    fun `Kettle King takes a hit, gets tired and falls`() {
+        val sprites = KettleKingSprites
+        this.sprites = sprites
+        fight = Fight(KettleKing, bossHealth = 280)
+        show()
+        fun isKing(picture: Int, feet: Int) = draw().shows(picture, left = 268 - 70 - feet)
+
+        assertTrue(isKing(R.drawable.boss_kettle_king_idle_1, sprites.idle.feet))
+        hit(weak, thenPlayMs = 900)
+        assertTrue(isKing(sprites.hit, sprites.hitFeet))
+        hit(clean, thenPlayMs = 2_000) // 253 left.
+        hit(clean, thenPlayMs = 2_000) // 229 left, under a quarter.
+        assertTrue(sprites.tired.frames.any { isKing(it, sprites.tired.feet) })
+
+        compose.runOnUiThread { fight = Fight(KettleKing, bossHealth = 10) }
+        play(50)
+        hit(clean, thenPlayMs = 2_000)
+        assertTrue(isKing(sprites.defeated, sprites.hitFeet))
+    }
+
     /** The boss pictures that are on the stage, in the boss's place. */
     private fun bossPictures(): Set<Int> = with(SnoozeSlimeSprites) {
         val all = idle.frames + tired.frames + listOf(hit, criticalHit, defeated)

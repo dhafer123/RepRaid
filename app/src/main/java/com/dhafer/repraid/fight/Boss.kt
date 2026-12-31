@@ -26,3 +26,6 @@ val SnoozeSlime = Boss(health = 500)
 
 /** 26 clean reps in a row beat it. */
 val CouchGolem = Boss(health = 750, moves = setOf(BossMove.Punish, BossMove.Snack))
+
+/** The last boss. 34 clean reps in a row beat it. It has no moves yet, because their pictures are still to come. */
+val KettleKing = Boss(health = 1_000)

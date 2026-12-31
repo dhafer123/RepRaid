@@ -2,11 +2,12 @@ package com.dhafer.repraid.bosses
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.Boss
 import com.dhafer.repraid.fight.BossSprites
 import com.dhafer.repraid.fight.CouchGolem
 import com.dhafer.repraid.fight.CouchGolemSprites
+import com.dhafer.repraid.fight.KettleKing
+import com.dhafer.repraid.fight.KettleKingSprites
 import com.dhafer.repraid.fight.SnoozeSlime
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
 
@@ -37,11 +38,13 @@ val SnoozeSlimeOpponent = Opponent("snooze-slime", SnoozeSlime, SnoozeSlimeSprit
 
 val CouchGolemOpponent = Opponent("couch-golem", CouchGolem, CouchGolemSprites)
 
+val KettleKingOpponent = Opponent("kettle-king", KettleKing, KettleKingSprites)
+
 /** All bosses, from the first to the last. For a new one, add an [Opponent] here. No screen has to change. */
 val AllBosses: List<ListedBoss> = listOf(
     SnoozeSlimeOpponent,
     CouchGolemOpponent,
-    LockedBoss(R.string.boss_kettle_king, R.drawable.boss_kettle_king_locked),
+    KettleKingOpponent,
 )
 
 /** The opponent with this [id], or the first one if there is none. */

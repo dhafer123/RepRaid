@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.bosses.AllBosses
 import com.dhafer.repraid.bosses.ListedBoss
+import com.dhafer.repraid.bosses.LockedBoss
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.camera.CameraScreen
 import com.dhafer.repraid.camera.FakeFrontCamera
@@ -250,10 +251,11 @@ class RepRaidAppTest {
     }
 
     @Test
-    fun `the locked boss is in the list, but nothing opens it`() {
+    fun `a locked boss is in the list, but nothing opens it`() {
+        bosses = AllBosses + LockedBoss(R.string.camera_problem_title, R.drawable.boss_snooze_slime_defeated)
         compose.setContent(app)
         compose.onNodeWithText("All bosses").performClick()
-        compose.onNode(hasText("Kettle King") and hasText("Coming later"))
+        compose.onNode(hasText("No picture") and hasText("Coming later"))
             .performScrollTo().assertIsDisplayed().assertHasNoClickAction()
             .performTouchInput { click() }
         compose.onNodeWithText("Bosses").assertExists()
@@ -261,12 +263,12 @@ class RepRaidAppTest {
         compose.onNode(hasText("Snooze Slime") and hasText("Ready to fight")).assertIsSelected()
     }
 
-    /** Named like the king, because names have to be in the app's texts. */
+    /** With a text that the app has anyway, because names have to be in its texts. */
     private val testBoss = Opponent(
         id = "test",
         boss = Boss(health = 60),
         sprites = with(SnoozeSlimeSprites) {
-            BossSprites(R.string.boss_kettle_king, idle, tired, hit, criticalHit, defeated)
+            BossSprites(R.string.camera_problem_title, idle, tired, hit, criticalHit, defeated)
         },
     )
 
@@ -277,11 +279,11 @@ class RepRaidAppTest {
         compose.activityRule.scenario.onActivity { it.setContent(content = app) }
         compose.onNodeWithText("500 health").performScrollTo().assertIsDisplayed() // Home still has the first one.
         compose.onNodeWithText("All bosses").performClick()
-        val newBoss = hasText("Kettle King") and hasText("Ready to fight")
+        val newBoss = hasText("No picture") and hasText("Ready to fight")
         compose.onNode(newBoss).performScrollTo().assertIsNotSelected().performClick().assertIsSelected()
         compose.onNode(hasText("Snooze Slime") and hasText("Ready to fight")).assertIsNotSelected()
 
-        compose.onNodeWithText("Fight Kettle King").performClick()
+        compose.onNodeWithText("Fight No picture").performClick()
         compose.onNodeWithText("Let's go!").performClick()
         compose.onNodeWithText("Boss with 60 health").assertIsDisplayed()
 
@@ -318,7 +320,7 @@ class RepRaidAppTest {
             compose.waitUntil { tracker.seen.lastOrNull() == timeMs }
         }
         compose.waitUntil { compose.onAllNodesWithText("60 / 60").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Kettle King").assertIsDisplayed()
+        compose.onNodeWithText("No picture").assertIsDisplayed()
     }
 
     @Test
@@ -351,15 +353,16 @@ class RepRaidAppTest {
         compose.waitUntil { compose.onAllNodesWithText("Make victory card").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Make victory card").performClick()
 
-        val card = hasContentDescription("I beat Kettle King with 3 squats. Form score 90, best combo x3")
-        compose.waitUntil { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
+        // Drawing the card takes real time, longer than the usual second on a busy computer.
+        val card = hasContentDescription("I beat No picture with 3 squats. Form score 90, best combo x3")
+        compose.waitUntil(5_000) { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(card).assertIsDisplayed()
         compose.onNodeWithText("Victory!").assertDoesNotExist()
         assertEquals(0, camera.running) // Nobody needs it here.
 
         compose.activityRule.scenario.recreate()
         compose.activityRule.scenario.onActivity { it.setContent(content = content) }
-        compose.waitUntil { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
 
         goBack()
         compose.onNodeWithText("Victory!").assertIsDisplayed()

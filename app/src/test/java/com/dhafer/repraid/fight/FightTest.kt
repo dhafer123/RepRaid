@@ -169,6 +169,13 @@ class FightTest {
     }
 
     @Test
+    fun `34 clean reps in a row beat Kettle King`() {
+        val almost = Fight(KettleKing).after(33, clean)
+        assertFalse(almost.isWon)
+        assertTrue(almost.hit(clean).isWon)
+    }
+
+    @Test
     fun `a weak rep is punished, but no other one, and not the last one`() {
         assertEquals(listOf(null, null, BossMove.Punish), listOf(clean, okay, weak).map { Fight(CouchGolem).hit(it).bossMove })
         val punished = Fight(CouchGolem).after(clean, weak)
