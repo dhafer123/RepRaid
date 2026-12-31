@@ -88,6 +88,17 @@ fun FightPanel(
             )
             // Above the hero's head, so it covers nobody.
             Damage(strike, Modifier.offset(x = 6.dp, y = (-24).dp))
+            // The combo was the player's, so it breaks there. The boss eats on its own side.
+            when (strike.shownMove) {
+                BossMove.Punish -> if (strike.isComboBroken) ComboBroken(strike, Modifier.offset(x = 6.dp, y = (-20).dp))
+                BossMove.Snack -> Snack(
+                    strike = strike,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-6).dp, y = (-24).dp),
+                )
+                null -> {}
+            }
         }
     }
 }
@@ -133,16 +144,7 @@ private fun Damage(strike: Strike, modifier: Modifier = Modifier) {
     val wordSize = 26.dp.asTextSize()
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.graphicsLayer {
-            transformOrigin = TransformOrigin(0.3f, 0.8f)
-            val shownMs = (strike.ms - PUNCH_MS).toFloat()
-            val leftMs = (DAMAGE_END_MS - strike.ms).toFloat()
-            val size = 1.5f - 0.5f * (shownMs / 120).coerceIn(0f, 1f)
-            scaleX = size
-            scaleY = size
-            translationY = -6.dp.toPx() * shownMs / (DAMAGE_END_MS - PUNCH_MS)
-            alpha = (leftMs / 250).coerceIn(0f, 1f)
-        }.padding(10.dp), // While it fades, everything outside is cut off, and the outlines need this much.
+        modifier = modifier.jumpOut(from = 0.3f, lengthMs = { strike.damageEndMs - PUNCH_MS }) { strike.ms - PUNCH_MS },
     ) {
         OutlinedText(
             text = stringResource(R.string.damage, hit.damage),
@@ -166,6 +168,56 @@ private fun Damage(strike: Strike, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** The slam after a weak rep ended a combo. */
+@Composable
+private fun ComboBroken(strike: Strike, modifier: Modifier = Modifier) {
+    val size = 34.dp.asTextSize()
+    OutlinedText(
+        text = stringResource(R.string.combo_broken),
+        style = MaterialTheme.typography.headlineSmall.copy(fontSize = size, lineHeight = size),
+        color = BossRed,
+        outlineWidth = 5.dp,
+        modifier = modifier.jumpOut(from = 0f, lengthMs = { MOVE_WORDS_END_MS - MOVE_LANDS_MS }) { strike.moveWordsMs },
+    )
+}
+
+/** What the boss got back while the player was resting. */
+@Composable
+private fun Snack(strike: Strike, modifier: Modifier = Modifier) {
+    val numberSize = 48.dp.asTextSize()
+    val wordSize = 26.dp.asTextSize()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.jumpOut(from = 1f, lengthMs = { MOVE_WORDS_END_MS - MOVE_LANDS_MS }) { strike.moveWordsMs },
+    ) {
+        OutlinedText(
+            text = stringResource(R.string.boss_healed, strike.shownFight.healed),
+            style = MaterialTheme.typography.displayMedium.copy(fontSize = numberSize, lineHeight = numberSize),
+            modifier = Modifier.alignByBaseline(),
+        )
+        OutlinedText(
+            text = stringResource(R.string.boss_snack),
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = wordSize, lineHeight = wordSize),
+            outlineWidth = 4.dp,
+            modifier = Modifier.alignByBaseline(),
+        )
+    }
+}
+
+/**
+ * Jumps out, floats up and fades away within [lengthMs]. Both times are read only while drawing.
+ * [from] is the place that stays where it is, from 0 on the left to 1 on the right, so nothing jumps out of the screen.
+ */
+private fun Modifier.jumpOut(from: Float, lengthMs: () -> Int, shownMs: () -> Int) = graphicsLayer {
+    transformOrigin = TransformOrigin(from, 0.8f)
+    val ms = shownMs().toFloat()
+    val size = 1.5f - 0.5f * (ms / 120).coerceIn(0f, 1f)
+    scaleX = size
+    scaleY = size
+    translationY = -6.dp.toPx() * ms / lengthMs()
+    alpha = ((lengthMs() - ms) / 250).coerceIn(0f, 1f)
+}.padding(10.dp) // While it fades, everything outside is cut off, and the outlines need this much.
 
 /** The critical hits in a row, and how much harder they make the next ones. One isn't a combo yet. */
 @Composable

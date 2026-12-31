@@ -28,7 +28,9 @@ class PlayEffectsTest {
     private var fight by mutableStateOf(Fight(Boss(health = 40)))
     private val effects = FakeFightEffects()
 
-    private val content = @Composable { PlayEffects(rememberStrike(fight), effects) }
+    private var defeat: DefeatSprites? = null
+
+    private val content = @Composable { PlayEffects(rememberStrike(fight, defeat), effects) }
 
     private fun show() {
         compose.mainClock.autoAdvance = false
@@ -83,6 +85,45 @@ class PlayEffectsTest {
         play(2_000)
         assertEquals(1, effects.victories)
         assertEquals(2, effects.hits.size)
+    }
+
+    @Test
+    fun `the slam is heard after the weak hit, and the snack without one`() {
+        fight = Fight(CouchGolem)
+        show()
+        hit(weak, thenPlayMs = HIT_END_MS + MOVE_LANDS_MS - 50L)
+        assertEquals(listOf(HitStrength.Weak), effects.hits)
+        assertEquals(emptyList<BossMove>(), effects.moves)
+        play(120)
+        assertEquals(listOf(BossMove.Punish), effects.moves)
+        play(5_000)
+
+        hit(clean, thenPlayMs = 5_000)
+        compose.runOnUiThread { fight = fight.rest() }
+        play(5_000)
+        assertEquals(listOf(BossMove.Punish, BossMove.Snack), effects.moves)
+        assertEquals(listOf(HitStrength.Weak, HitStrength.Critical), effects.hits)
+    }
+
+    @Test
+    fun `a boss that falls apart crashes once, and the victory waits for the end`() {
+        defeat = CouchGolemSprites.defeat
+        fight = Fight(CouchGolem, bossHealth = 10)
+        show()
+        hit(clean, thenPlayMs = HIT_END_MS + defeat!!.crashMs - 50L)
+        assertEquals(0, effects.crashes)
+        play(120)
+        assertEquals(1, effects.crashes)
+        assertEquals(0, effects.victories)
+        play(defeat!!.lengthMs.toLong())
+        assertEquals(1, effects.crashes)
+        assertEquals(1, effects.victories)
+
+        compose.activityRule.scenario.recreate() // Turning the phone.
+        show()
+        play(3_000)
+        assertEquals(1, effects.crashes)
+        assertEquals(1, effects.victories)
     }
 
     @Test

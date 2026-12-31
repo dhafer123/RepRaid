@@ -58,7 +58,7 @@ class AnimationsOffTest {
         assertOneChange("bosses") { compose.onNodeWithText("All bosses").performClick() }
         assertOneChange("set up") { compose.onNodeWithText("Fight Snooze Slime").performClick() }
         assertOneChange("back") { goBack() }
-        compose.onNodeWithText("Ready to fight").assertIsDisplayed()
+        compose.onNodeWithText("Fight Snooze Slime").assertIsDisplayed()
         compose.onNodeWithText("Fight Snooze Slime").performClick()
         compose.mainClock.advanceTimeBy(500)
         assertOneChange("versus intro") { compose.onNodeWithText("Let's go!").performClick() }

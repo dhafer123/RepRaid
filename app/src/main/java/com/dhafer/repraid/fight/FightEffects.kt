@@ -23,6 +23,12 @@ interface FightEffects {
     /** The punch arrives. */
     fun hit(strength: HitStrength)
 
+    /** The boss does something, and it arrives. */
+    fun move(move: BossMove)
+
+    /** A beaten boss breaks into pieces. */
+    fun crash()
+
     /** The boss is beaten. */
     fun victory()
 }
@@ -35,6 +41,12 @@ fun PlayEffects(strike: Strike, effects: FightEffects) {
         launch {
             // Between two hits there is always a moment without one, so two equal hits are both sent.
             snapshotFlow { strike.shownHit }.filterNotNull().collect { effects.hit(it.strength) }
+        }
+        launch {
+            snapshotFlow { strike.shownMove }.filterNotNull().collect { effects.move(it) }
+        }
+        launch {
+            snapshotFlow { strike.isCrashing }.filter { it }.collect { effects.crash() }
         }
         launch {
             // The first value is how it already was. Turning the phone after winning doesn't celebrate again.
@@ -62,11 +74,23 @@ class PhoneFightEffects(
 
     // Loads in the background. That is long done after the countdown.
     private val hitSounds = HitStrength.entries.associateWith { soundPool.load(context, it.sound, 1) }
+    private val moveSounds = BossMove.entries.associateWith { soundPool.load(context, it.sound, 1) }
+    private val crashSound = soundPool.load(context, R.raw.sound_boss_crash, 1)
     private val victorySound = soundPool.load(context, R.raw.sound_victory, 1)
 
     override fun hit(strength: HitStrength) {
         play(hitSounds.getValue(strength))
         vibrate(strength.vibration)
+    }
+
+    override fun move(move: BossMove) {
+        play(moveSounds.getValue(move))
+        vibrate(move.vibration)
+    }
+
+    override fun crash() {
+        play(crashSound)
+        vibrate(vibration(60 to 255, 40 to 0, 60 to 220, 40 to 0, 120 to 180))
     }
 
     override fun victory() {
@@ -110,6 +134,19 @@ private val HitStrength.vibration: VibrationEffect
         HitStrength.Weak -> VibrationEffect.createOneShot(50, 130)
         HitStrength.Normal -> VibrationEffect.createOneShot(100, 200)
         HitStrength.Critical -> vibration(70 to 255, 50 to 0, 180 to 255)
+    }
+
+private val BossMove.sound: Int
+    get() = when (this) {
+        BossMove.Punish -> R.raw.sound_boss_punish
+        BossMove.Snack -> R.raw.sound_boss_snack
+    }
+
+/** One long rumble for the ground, and a quick rattle for the popcorn. */
+private val BossMove.vibration: VibrationEffect
+    get() = when (this) {
+        BossMove.Punish -> VibrationEffect.createOneShot(240, 255)
+        BossMove.Snack -> vibration(30 to 160, 40 to 0, 30 to 160, 40 to 0, 30 to 160)
     }
 
 /** In time with the three short notes and the long one. */

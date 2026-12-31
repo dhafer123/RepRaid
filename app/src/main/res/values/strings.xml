@@ -113,6 +113,11 @@
     <string name="hit_weak">Weak</string>
     <!-- Clean reps in a row, and how much harder they hit. -->
     <string name="combo">x%1$d combo +%2$d%%</string>
+    <!-- The boss punishes a weak rep, and the clean reps in a row are over. -->
+    <string name="combo_broken">Combo broken!</string>
+    <!-- What the boss got back, because it ate something while the player was resting. -->
+    <string name="boss_healed">+%1$d</string>
+    <string name="boss_snack">Snack</string>
     <!-- Read aloud for the two switches, together with "on" or "off". -->
     <string name="sound">Sound</string>
     <string name="music">Music</string>

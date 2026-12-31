@@ -161,6 +161,60 @@ class FightTest {
         assertTrue(almost.hit(clean).isWon)
     }
 
+    @Test
+    fun `26 clean reps in a row beat Couch Golem`() {
+        val almost = Fight(CouchGolem).after(25, clean)
+        assertFalse(almost.isWon)
+        assertTrue(almost.hit(clean).isWon)
+    }
+
+    @Test
+    fun `a weak rep is punished, but no other one, and not the last one`() {
+        assertEquals(listOf(null, null, BossMove.Punish), listOf(clean, okay, weak).map { Fight(CouchGolem).hit(it).bossMove })
+        val punished = Fight(CouchGolem).after(clean, weak)
+        assertEquals(750 - 22 - 5, punished.bossHealth)
+        assertNull(punished.hit(clean).bossMove)
+        assertNull(Fight(CouchGolem, bossHealth = 5).hit(weak).bossMove)
+        assertNull(Fight(SnoozeSlime).hit(weak).bossMove)
+    }
+
+    @Test
+    fun `a break gives the boss 20 health, and the combo goes on`() {
+        val before = Fight(CouchGolem).after(clean, clean)
+        val after = before.rest()
+        assertEquals(before.bossHealth + 20, after.bossHealth)
+        assertEquals(20, after.healed)
+        assertEquals(BossMove.Snack, after.bossMove)
+        assertEquals(2, after.combo)
+        assertEquals(before.formScore, after.formScore)
+        assertNull(after.hit(clean).bossMove)
+    }
+
+    @Test
+    fun `there is one snack for each break, and none before the first rep or after winning`() {
+        val start = Fight(CouchGolem)
+        assertSame(start, start.rest())
+        val rested = start.after(clean, clean).rest()
+        assertSame(rested, rested.rest())
+        val won = Fight(CouchGolem, bossHealth = 5).hit(clean)
+        assertSame(won, won.rest())
+        val slime = Fight(SnoozeSlime).hit(clean)
+        assertSame(slime, slime.rest())
+    }
+
+    /** Somebody who is tired or a beginner has to get there too. */
+    @Test
+    fun `a break after every weak rep still wins in the end`() {
+        var fight = Fight(CouchGolem)
+        repeat(260) {
+            val next = fight.hit(weak).rest()
+            assertTrue(next.bossHealth < fight.bossHealth)
+            fight = next
+            if (fight.isWon) return
+        }
+        assertTrue("${fight.bossHealth} left", fight.isWon)
+    }
+
     /** The numbers of the victory screen in the design: 24 squats and a best combo of 7. */
     @Test
     fun `24 reps beat Snooze Slime when a third of them are only okay`() {

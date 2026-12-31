@@ -4,8 +4,10 @@ import android.database.sqlite.SQLiteDiskIOException
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.bosses.CouchGolemOpponent
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.fight.Boss
+import com.dhafer.repraid.fight.BossMove
 import com.dhafer.repraid.fight.Fight
 import com.dhafer.repraid.fight.Hit
 import com.dhafer.repraid.fight.HitStrength
@@ -216,6 +218,40 @@ class LiveRepsTest {
         viewModel.startNewFight()
         hold(155f)
         assertEquals(Fight(opponent.boss), viewModel.fight.value)
+    }
+
+    @Test
+    fun `Couch Golem eats when the player rests, but not during a pause`() = runTest(UnconfinedTestDispatcher()) {
+        var isAway = false
+        tracker.bodyIn = { if (isAway) null else bodyWithKnees(kneeAngle, kneeAngle) }
+        val viewModel =
+            fightAgainst(CouchGolemOpponent, camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) { tracker }
+        backgroundScope.launch { viewModel.runCamera(owner) }
+        fun health() = viewModel.fight.value.bossHealth
+
+        getReady()
+        hold(155f, forMs = 8_000)
+        assertEquals(750, health()) // Nothing to get back yet.
+        repeat(4) { squat() }
+        assertEquals(750 - 22 - 24 - 26 - 28, health())
+
+        isAway = true
+        hold(155f, forMs = 20_000)
+        assertTrue(viewModel.stage.value is SetStage.GetInPosition)
+        isAway = false
+        getReady()
+        assertEquals(SetStage.Started, viewModel.stage.value)
+        assertEquals(650, health())
+
+        hold(155f, forMs = 5_000)
+        assertEquals(650, health())
+        hold(155f, forMs = 2_000)
+        assertEquals(670, health())
+        assertEquals(BossMove.Snack, viewModel.fight.value.bossMove)
+        assertEquals(4, viewModel.fight.value.combo)
+        hold(155f, forMs = 20_000)
+        assertEquals(670, health()) // One snack for each break.
+        assertEquals(4, viewModel.reps.value)
     }
 
     private var height = 1f

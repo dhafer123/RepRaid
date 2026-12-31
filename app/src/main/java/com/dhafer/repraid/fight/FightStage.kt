@@ -41,7 +41,7 @@ private const val BOSS_FEET = 70
 private const val PUNCH_DEPTH = 30
 
 /**
- * The hero on the left and the boss on the right, on one pixel grid. It plays the hit in [strike].
+ * The hero on the left and the boss on the right, on one pixel grid. It plays the hit in [strike], and the boss's moves.
  * Between two hits the hero does what the player does, and [depth] is how far down that is.
  */
 @Composable
@@ -57,7 +57,9 @@ fun FightStage(
     val attack = hero.attacking(exercise)
     val images = (
         hero.idle.frames + copying.frames + attack.frames + bossSprites.idle.frames + bossSprites.tired.frames +
-            listOf(bossSprites.hit, bossSprites.criticalHit, bossSprites.defeated)
+            listOf(bossSprites.hit, bossSprites.criticalHit, bossSprites.defeated) +
+            bossSprites.moves.values.flatMap { listOf(it.windUp, it.blow) } +
+            bossSprites.defeat?.animation?.frames.orEmpty()
         ).associateWith { ImageBitmap.imageResource(it) }
 
     val heroStep by rememberStep(hero.idle)
@@ -69,42 +71,56 @@ fun FightStage(
         val strength = strike.strength
         val moment = strike.moment
         val shownFight = strike.shownFight
+        val move = strike.moveMoment
+        val moveSprites = strike.move?.let { bossSprites.moves[it] }
 
         // Whole numbers only, for sharp pixels. Hero and boss share them, so their pixels have one size.
         val scale = min(size.width / STAGE_WIDTH, size.height / STAGE_HEIGHT).toInt().coerceAtLeast(1)
         val stageWidth = min(size.width.toInt() / scale, WIDEST_STAGE)
         val left = (size.width.toInt() - stageWidth * scale) / 2
 
-        /** Puts the feet of a picture on the floor, [x] art pixels from the left. */
-        fun stand(@DrawableRes picture: Int, feet: Int, x: Int, colorFilter: ColorFilter? = null) {
+        /** Puts the feet of a picture on the floor, or [up] in the air, [x] art pixels from the left. */
+        fun stand(@DrawableRes picture: Int, feet: Int, x: Int, up: Int = 0, colorFilter: ColorFilter? = null) {
             val image = images.getValue(picture)
-            val topLeft = IntOffset(left + (x - feet) * scale, size.height.toInt() - image.height * scale)
+            val topLeft = IntOffset(left + (x - feet) * scale, size.height.toInt() - (image.height + up) * scale)
             drawPixelArt(image, topLeft, scale, colorFilter)
         }
 
         val bossX = stageWidth - BOSS_FEET
-        stand(
-            picture = when {
-                moment.isBossHurt && strength == HitStrength.Critical -> bossSprites.criticalHit
-                moment.isBossHurt -> bossSprites.hit
-                shownFight.isWon -> bossSprites.defeated
-                shownFight.isBossTired -> bossSprites.tired.frameAt(tiredStep)
-                else -> bossSprites.idle.frameAt(idleStep)
-            },
-            feet = bossSprites.idle.feet,
-            x = bossX + moment.push,
-            colorFilter = if (moment.isFlashing) WhiteFlash else null,
-        )
+        when {
+            moment.isBossHurt -> stand(
+                picture = if (strength == HitStrength.Critical) bossSprites.criticalHit else bossSprites.hit,
+                feet = bossSprites.hitFeet,
+                x = bossX + moment.push,
+                colorFilter = if (moment.isFlashing) WhiteFlash else null,
+            )
+            shownFight.isWon -> {
+                val defeat = bossSprites.defeat
+                if (defeat == null) {
+                    stand(bossSprites.defeated, bossSprites.hitFeet, bossX)
+                } else {
+                    stand(defeat.pictureAt(strike.defeatMs ?: 0), defeat.animation.feet, bossX)
+                }
+            }
+            move != null && moveSprites != null -> stand(
+                picture = if (move.hasLanded) moveSprites.blow else moveSprites.windUp,
+                feet = moveSprites.feet,
+                x = bossX - (move.lunge * moveSprites.lunge).roundToInt(),
+            )
+            shownFight.isBossTired -> stand(bossSprites.tired.frameAt(tiredStep), bossSprites.tired.feet, bossX)
+            else -> stand(bossSprites.idle.frameAt(idleStep), bossSprites.idle.feet, bossX)
+        }
 
         // The punch ends at the right edge of the attack's pictures.
         val reach = images.getValue(attack.frames.last()).width - attack.feet
         val punchX = bossX - bossSprites.idle.feet + PUNCH_DEPTH - reach
-        val heroX = HERO_FEET + (moment.dash * (punchX - HERO_FEET)).roundToInt()
+        val heroX = HERO_FEET + (moment.dash * (punchX - HERO_FEET)).roundToInt() - (move?.push ?: 0)
+        val hop = move?.hop ?: 0
         when {
-            moment.attackFrame != null -> stand(attack.frames[moment.attackFrame], attack.feet, heroX)
+            moment.attackFrame != null -> stand(attack.frames[moment.attackFrame], attack.feet, heroX, hop)
             // Standing up, the hero breathes. In a push-up, up is a picture too: with straight arms.
-            exercise == Exercise.Squats && depth == Depth.Up -> stand(hero.idle.frameAt(heroStep), hero.idle.feet, heroX)
-            else -> stand(copying.frames[depth.ordinal], copying.feet, heroX) // From up to down.
+            exercise == Exercise.Squats && depth == Depth.Up -> stand(hero.idle.frameAt(heroStep), hero.idle.feet, heroX, hop)
+            else -> stand(copying.frames[depth.ordinal], copying.feet, heroX, hop) // From up to down.
         }
     }
 }

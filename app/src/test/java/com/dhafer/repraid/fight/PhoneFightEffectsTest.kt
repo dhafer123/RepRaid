@@ -33,6 +33,9 @@ class PhoneFightEffectsTest {
         R.raw.sound_hit_normal,
         R.raw.sound_hit_critical,
         R.raw.sound_victory,
+        R.raw.sound_boss_punish,
+        R.raw.sound_boss_snack,
+        R.raw.sound_boss_crash,
     )
 
     @After
@@ -54,6 +57,19 @@ class PhoneFightEffectsTest {
         }
         effects.victory()
         assertEquals(listOf(R.raw.sound_victory), soundPool.played())
+    }
+
+    @Test
+    fun `each move of a boss and its end have their own sound`() {
+        val effects = effectsWithSound()
+        effects.move(BossMove.Punish)
+        assertEquals(listOf(R.raw.sound_boss_punish), soundPool.played())
+        shadowOf(soundPool).clearPlayed()
+        effects.move(BossMove.Snack)
+        assertEquals(listOf(R.raw.sound_boss_snack), soundPool.played())
+        shadowOf(soundPool).clearPlayed()
+        effects.crash()
+        assertEquals(listOf(R.raw.sound_boss_crash), soundPool.played())
     }
 
     @Test

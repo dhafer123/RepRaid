@@ -5,7 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.dhafer.repraid.fight.SnoozeSlimeSprites
+import com.dhafer.repraid.bosses.AllBosses
+import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.reps.Exercise
 import org.junit.Assert.assertEquals
@@ -64,16 +65,25 @@ class SpriteFeetTest {
     }
 
     @Test
-    fun `all pictures of the boss have one size and stand on the floor`() {
-        val sprites = SnoozeSlimeSprites
-        val pictures = (sprites.idle.frames + sprites.tired.frames +
-            listOf(sprites.hit, sprites.criticalHit, sprites.defeated)).map { picture(it) }
-        assertEquals(1, pictures.map { it.width to it.height }.toSet().size)
-        for (picture in pictures) {
-            val lowest = (0 until picture.height).last { y ->
-                (0 until picture.width).any { x -> picture.getPixel(x, y) ushr 24 != 0 }
+    fun `pictures of a boss that belong together have one size, and all stand on the floor`() {
+        for (sprites in AllBosses.filterIsInstance<Opponent>().map { it.sprites }) {
+            val groups = listOfNotNull(
+                sprites.idle.frames,
+                sprites.tired.frames,
+                listOf(sprites.hit, sprites.criticalHit),
+                listOf(sprites.defeated),
+                sprites.defeat?.animation?.frames,
+            ) + sprites.moves.values.map { listOf(it.windUp, it.blow) }
+            for (group in groups) {
+                val pictures = group.map { picture(it) }
+                assertEquals(1, pictures.map { it.width to it.height }.toSet().size)
+                for (picture in pictures) {
+                    val lowest = (0 until picture.height).last { y ->
+                        (0 until picture.width).any { x -> picture.getPixel(x, y) ushr 24 != 0 }
+                    }
+                    assertTrue(picture.height - lowest <= 4)
+                }
             }
-            assertTrue(picture.height - lowest <= 4)
         }
     }
 }

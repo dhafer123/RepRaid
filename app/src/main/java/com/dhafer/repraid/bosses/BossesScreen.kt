@@ -269,10 +269,10 @@ private fun BossesBigTextPreview() {
     RepRaidTheme(FemaleHeroColors) { BossesScreen(AllBosses, onFight = {}) }
 }
 
-/** What the list looks like once there is somebody else to fight. */
+/** What the list looks like when there are more opponents than fit on the screen. */
 @Preview(widthDp = 384, heightDp = 900)
 @Composable
-private fun TwoOpponentsPreview() {
+private fun MoreOpponentsPreview() {
     val second = Opponent("second", Boss(health = 700), SnoozeSlimeSprites)
-    RepRaidTheme { BossesScreen(listOf(SnoozeSlimeOpponent, second) + AllBosses.drop(1), onFight = {}) }
+    RepRaidTheme { BossesScreen(listOf(second) + AllBosses, onFight = {}) }
 }

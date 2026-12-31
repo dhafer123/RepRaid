@@ -14,33 +14,78 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
 /**
- * The newest hit while it is played. The stage, the health bar and the damage all look at this one,
- * so they change together when the punch arrives, and not already when the rep counts.
+ * The newest hit while it is played, and what the boss does after it or during a break. The stage, the health bar and
+ * the damage all look at this one, so they change together when the punch arrives, and not already when the rep counts.
  */
 @Stable
-class Strike(fight: Fight) {
+class Strike(fight: Fight, private val defeat: DefeatSprites? = null) {
 
     private var before by mutableStateOf(fight)
     private var after by mutableStateOf(fight)
 
-    /** How long ago the rep was, in milliseconds. It changes with every frame, so read it only while drawing. */
-    var ms by mutableIntStateOf(DAMAGE_END_MS)
+    /** How long ago the rep or the break was, in milliseconds. It changes with every frame, so read it only while drawing. */
+    var ms by mutableIntStateOf(fight.endMs)
         private set
+
+    /** The boss eats while the player rests, so nobody punches. */
+    private val isSnack: Boolean get() = after.bossMove == BossMove.Snack
+
+    /** A move after a punch waits until that one is over. */
+    private val moveStartMs: Int get() = if (isSnack) 0 else HIT_END_MS
 
     val strength: HitStrength get() = after.lastHit?.strength ?: HitStrength.Normal
 
-    val moment: HitMoment get() = hitMoment(ms, strength)
+    val moment: HitMoment get() = if (isSnack) Resting else hitMoment(ms, strength)
+
+    /** What the boss does by itself, null when it does nothing. */
+    val move: BossMove? get() = after.bossMove
+    val moveMoment: MoveMoment? get() = if (move == null) null else moveMoment(ms - moveStartMs)
+
+    /** How long the boss has been falling apart, null when it isn't. */
+    val defeatMs: Int? get() = if (after.isWon && ms >= HIT_END_MS) ms - HIT_END_MS else null
 
     // Whoever reads a derived state recomposes only when the result changes, not with every new time.
 
-    /** The fight as the player sees it: the punch counts when it arrives. */
-    val shownFight: Fight by derivedStateOf { if (ms < PUNCH_MS) before else after }
+    /** The fight as the player sees it: the punch counts when it arrives, and so does the snack. */
+    val shownFight: Fight by derivedStateOf {
+        if (ms < (if (isSnack) MOVE_LANDS_MS else PUNCH_MS)) before else after
+    }
 
     /** The hit whose damage shows right now, null when there is none. */
-    val shownHit: Hit? by derivedStateOf { if (ms in PUNCH_MS until DAMAGE_END_MS) after.lastHit else null }
+    val shownHit: Hit? by derivedStateOf {
+        if (!isSnack && ms in PUNCH_MS until damageEndMs) after.lastHit else null
+    }
 
-    /** The boss is beaten, and the last punch has been played. */
-    val isVictory: Boolean by derivedStateOf { after.isWon && ms >= HIT_END_MS }
+    /** What the end of a combo has to say needs the place of the damage. */
+    val damageEndMs: Int get() = if (isComboBroken) moveStartMs + MOVE_LANDS_MS else DAMAGE_END_MS
+
+    /** The move whose words show right now, from the moment it lands. Null when there is none. */
+    val shownMove: BossMove? by derivedStateOf {
+        if (moveWordsMs in 0 until MOVE_WORDS_END_MS - MOVE_LANDS_MS) after.bossMove else null
+    }
+
+    /** How long ago the move landed. Negative before that. */
+    val moveWordsMs: Int get() = ms - moveStartMs - MOVE_LANDS_MS
+
+    /** The boss's answer ended a combo that the player could see. */
+    val isComboBroken: Boolean get() = after.bossMove == BossMove.Punish && before.combo >= 2
+
+    /** The boss breaks, in the middle of its defeat. */
+    val isCrashing: Boolean by derivedStateOf {
+        val sinceMs = defeatMs
+        defeat != null && sinceMs != null && sinceMs in defeat.crashMs until defeat.lengthMs
+    }
+
+    /** The boss is beaten, and everything has been played. */
+    val isVictory: Boolean by derivedStateOf { after.isWon && ms >= HIT_END_MS + (defeat?.lengthMs ?: 0) }
+
+    /** When everything is over that the newest rep or break of this fight started. */
+    private val Fight.endMs: Int
+        get() = when {
+            isWon && defeat != null -> maxOf(DAMAGE_END_MS, HIT_END_MS + defeat.lengthMs)
+            bossMove == BossMove.Punish -> HIT_END_MS + MOVE_WORDS_END_MS
+            else -> DAMAGE_END_MS // Also long enough for a snack.
+        }
 
     /** Plays the way to this [fight]. A hit that comes while the last one is still playing starts right away. */
     suspend fun play(fight: Fight) {
@@ -48,22 +93,24 @@ class Strike(fight: Fight) {
         before = after
         after = fight
         if (fight.lastHit == null) { // A new fight.
-            ms = DAMAGE_END_MS
+            ms = fight.endMs
         } else {
             ms = 0
             animate(
                 initialValue = 0f,
-                targetValue = DAMAGE_END_MS.toFloat(),
-                animationSpec = tween(DAMAGE_END_MS, easing = LinearEasing),
+                targetValue = fight.endMs.toFloat(),
+                animationSpec = tween(fight.endMs, easing = LinearEasing),
             ) { value, _ -> ms = value.toInt() }
         }
     }
 }
 
-/** Plays each new hit in [fight] once. */
+private val Resting = HitMoment(attackFrame = null, dash = 0f, hasLanded = true)
+
+/** Plays each new hit in [fight] once. The boss falls apart as in its [defeat]. */
 @Composable
-fun rememberStrike(fight: Fight): Strike {
-    val strike = remember { Strike(fight) }
+fun rememberStrike(fight: Fight, defeat: DefeatSprites? = null): Strike {
+    val strike = remember { Strike(fight, defeat) }
     LaunchedEffect(fight) { strike.play(fight) }
     return strike
 }

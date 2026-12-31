@@ -22,6 +22,7 @@ import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.Depth
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.FormScore
+import com.dhafer.repraid.reps.RestWatch
 import com.dhafer.repraid.reps.SetStage
 import com.dhafer.repraid.reps.StartCountdown
 import com.dhafer.repraid.reps.newMeter
@@ -95,9 +96,10 @@ class CameraViewModel @AssistedInject constructor(
     private val _tracking = MutableStateFlow<Tracking>(Tracking.Starting)
     val tracking: StateFlow<Tracking> = _tracking.asStateFlow()
 
-    // Only the body tracking uses these two, because they aren't made for two threads at once.
+    // Only the body tracking uses these three, because they aren't made for two threads at once.
     private var countdown = StartCountdown(exercise)
     private var meter = exercise.newMeter()
+    private val restWatch = RestWatch()
 
     private val newFightAsked = AtomicBoolean(false)
 
@@ -235,6 +237,9 @@ class CameraViewModel @AssistedInject constructor(
                 if (fight.isWon) finish(fight) // Only once, because after this nothing counts anymore.
                 _fight.value = fight
             }
+            if (restWatch.isResting(timeMs, meter.depth)) _fight.value = _fight.value.rest()
+        } else {
+            restWatch.reset() // A pause is no rest. The boss waits too.
         }
         _depth.value = if (stage == SetStage.Started) meter.depth else Depth.Up
         _stage.value = stage

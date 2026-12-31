@@ -21,6 +21,7 @@ import com.dhafer.repraid.reps.Depth
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.FormScore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,15 +44,17 @@ class FightStageTest {
 
     private var depth by mutableStateOf(Depth.Up)
 
+    private var sprites = SnoozeSlimeSprites
+
     private fun show(exercise: Exercise = Exercise.Squats) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             FightStage(
-                strike = rememberStrike(fight),
+                strike = rememberStrike(fight, sprites.defeat),
                 hero = Hero.Male,
                 exercise = exercise,
                 depth = depth,
-                bossSprites = SnoozeSlimeSprites,
+                bossSprites = sprites,
                 modifier = Modifier
                     .requiredWidth(268.dp)
                     .background(Color.Blue),
@@ -168,6 +171,51 @@ class FightStageTest {
         assertEquals(setOf(R.drawable.boss_snooze_slime_hit_critical), bossPictures())
     }
 
+    private val slam = CouchGolemSprites.moves.getValue(BossMove.Punish)
+    private val popcorn = CouchGolemSprites.moves.getValue(BossMove.Snack)
+    private val defeatFeet = CouchGolemSprites.defeat!!.animation.feet
+
+    private fun showGolem(health: Int = 750) {
+        sprites = CouchGolemSprites
+        fight = Fight(CouchGolem, bossHealth = health)
+        show()
+    }
+
+    /** Whether the golem shows this picture, with its [feet] so far from home. */
+    private fun isGolem(picture: Int, feet: Int, closer: Int = 0) =
+        draw().shows(picture, left = 268 - 70 - closer - feet)
+
+    @Test
+    fun `Couch Golem answers a weak rep with a slam in front of the hero, and goes back`() {
+        showGolem()
+        hit(weak, thenPlayMs = 900)
+        assertTrue(isGolem(R.drawable.boss_couch_golem_hit_light, CouchGolemSprites.hitFeet))
+        play(HIT_END_MS + MOVE_LANDS_MS + 200L - 900)
+        assertTrue(isGolem(R.drawable.boss_couch_golem_slam_2, slam.feet, closer = slam.lunge))
+        play(1_000)
+        assertTrue(CouchGolemSprites.idle.frames.any { isGolem(it, CouchGolemSprites.idle.feet) })
+    }
+
+    @Test
+    fun `Couch Golem eats popcorn during a break`() {
+        showGolem()
+        hit(clean, thenPlayMs = 2_000)
+        compose.runOnUiThread { fight = fight.rest() }
+        play(MOVE_LANDS_MS + 200L)
+        assertTrue(isGolem(R.drawable.boss_couch_golem_popcorn_2, popcorn.feet, closer = popcorn.lunge))
+    }
+
+    @Test
+    fun `Couch Golem bursts, folds up and stays a heap`() {
+        showGolem(health = 10)
+        hit(clean, thenPlayMs = HIT_END_MS + 100L)
+        assertTrue(isGolem(R.drawable.boss_couch_golem_defeat_1, defeatFeet))
+        play(900)
+        assertTrue(isGolem(R.drawable.boss_couch_golem_defeat_3, defeatFeet))
+        play(5_000)
+        assertTrue(isGolem(R.drawable.boss_couch_golem_defeat_4, defeatFeet))
+    }
+
     /** The boss pictures that are on the stage, in the boss's place. */
     private fun bossPictures(): Set<Int> = with(SnoozeSlimeSprites) {
         val all = idle.frames + tired.frames + listOf(hit, criticalHit, defeated)
@@ -193,9 +241,12 @@ class FightStageTest {
         var same = 0
         for (x in 0 until picture.width) for (y in 0 until picture.height) {
             val color = picture.getPixel(x, y)
-            if (color ushr 24 == 0) continue
+            val stageX = left + x
+            val stageY = height - picture.height + y
+            // Loose pieces may fly out of the stage.
+            if (color ushr 24 == 0 || stageX !in 0 until width || stageY < 0) continue
             solid++
-            if (getPixel(left + x, height - picture.height + y) == color) same++
+            if (getPixel(stageX, stageY) == color) same++
         }
         return same > solid * 0.9
     }

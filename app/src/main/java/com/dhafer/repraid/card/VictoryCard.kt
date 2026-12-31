@@ -53,6 +53,10 @@ private const val MARGIN = 44f
 internal const val CARD_HERO_SCALE = 5
 internal const val CARD_BOSS_SCALE = 3
 
+/** Where the beaten boss lies, and how far up it may reach, from the top of the picture. */
+internal const val CARD_BOSS_BOTTOM = 330
+internal const val CARD_BOSS_TOP = 30
+
 /** Where the hero's feet are, from the top of the picture. */
 internal const val CARD_HERO_BOTTOM = 1_208
 
@@ -137,7 +141,8 @@ private fun DrawScope.fighters(hero: ImageBitmap, boss: ImageBitmap) {
         image = boss,
         topLeft = IntOffset(
             x = CARD_WIDTH - boss.width * CARD_BOSS_SCALE - 30,
-            y = 330 - boss.height * CARD_BOSS_SCALE,
+            // On one line with the title. A high one, like the golem's spring, starts at the top and stands a bit lower.
+            y = (CARD_BOSS_BOTTOM - boss.height * CARD_BOSS_SCALE).coerceAtLeast(CARD_BOSS_TOP),
         ),
         scale = CARD_BOSS_SCALE,
     )

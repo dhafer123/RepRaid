@@ -10,12 +10,12 @@ import org.junit.Test
 class BossesTest {
 
     @Test
-    fun `Snooze Slime is ready, and the other two come later`() {
+    fun `Snooze Slime and Couch Golem are ready, and Kettle King comes later`() {
         assertEquals(
             listOf(R.string.boss_snooze_slime, R.string.boss_couch_golem, R.string.boss_kettle_king),
             AllBosses.map { it.name },
         )
-        assertEquals(listOf(SnoozeSlimeOpponent), AllBosses.filterIsInstance<Opponent>())
+        assertEquals(listOf(SnoozeSlimeOpponent, CouchGolemOpponent), AllBosses.filterIsInstance<Opponent>())
     }
 
     @Test
@@ -25,11 +25,19 @@ class BossesTest {
     }
 
     @Test
+    fun `each move of a boss has its pictures`() {
+        for (opponent in AllBosses.filterIsInstance<Opponent>()) {
+            assertEquals(opponent.id, opponent.boss.moves, opponent.sprites.moves.keys)
+        }
+    }
+
+    @Test
     fun `an opponent is found by its id, and an unknown id gives the first one`() {
         val second = Opponent("second", Boss(health = 700), SnoozeSlimeSprites)
         val bosses = AllBosses + second
         assertSame(second, bosses.opponent("second"))
         assertSame(SnoozeSlimeOpponent, bosses.opponent("snooze-slime"))
+        assertSame(CouchGolemOpponent, bosses.opponent("couch-golem"))
         assertSame(SnoozeSlimeOpponent, bosses.opponent("gone in an update"))
         assertSame(SnoozeSlimeOpponent, bosses.opponent())
     }

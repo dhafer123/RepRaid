@@ -232,7 +232,7 @@ class RepRaidAppTest {
     fun `through every screen, and back one by one`() {
         compose.setContent(app)
         compose.onNodeWithText("All bosses").performClick()
-        compose.onNodeWithText("Ready to fight").assertIsDisplayed()
+        compose.onNodeWithText("Fight Snooze Slime").assertIsDisplayed()
         compose.onNodeWithText("Fight Snooze Slime").performClick()
         compose.onNodeWithText("Pick your attack").assertIsDisplayed()
         compose.onNodeWithText("Let's go!").performClick()
@@ -241,7 +241,7 @@ class RepRaidAppTest {
         goBack()
         compose.onNodeWithText("Pick your attack").assertIsDisplayed()
         goBack()
-        compose.onNodeWithText("Ready to fight").assertIsDisplayed()
+        compose.onNodeWithText("Fight Snooze Slime").assertIsDisplayed()
         goBack()
         assertHome()
         assertFalse(compose.activity.isFinishing)
@@ -250,25 +250,23 @@ class RepRaidAppTest {
     }
 
     @Test
-    fun `the locked bosses are in the list, but nothing opens them`() {
+    fun `the locked boss is in the list, but nothing opens it`() {
         compose.setContent(app)
         compose.onNodeWithText("All bosses").performClick()
-        for (locked in listOf("Couch Golem", "Kettle King")) {
-            compose.onNode(hasText(locked) and hasText("Coming later"))
-                .performScrollTo().assertIsDisplayed().assertHasNoClickAction()
-                .performTouchInput { click() }
-            compose.onNodeWithText("Bosses").assertExists()
-            compose.onNodeWithText("Fight Snooze Slime").assertIsDisplayed()
-        }
+        compose.onNode(hasText("Kettle King") and hasText("Coming later"))
+            .performScrollTo().assertIsDisplayed().assertHasNoClickAction()
+            .performTouchInput { click() }
+        compose.onNodeWithText("Bosses").assertExists()
+        compose.onNodeWithText("Fight Snooze Slime").assertIsDisplayed()
         compose.onNode(hasText("Snooze Slime") and hasText("Ready to fight")).assertIsSelected()
     }
 
-    /** Named like the golem, because names have to be in the app's texts. */
+    /** Named like the king, because names have to be in the app's texts. */
     private val testBoss = Opponent(
         id = "test",
         boss = Boss(health = 60),
         sprites = with(SnoozeSlimeSprites) {
-            BossSprites(R.string.boss_couch_golem, idle, tired, hit, criticalHit, defeated)
+            BossSprites(R.string.boss_kettle_king, idle, tired, hit, criticalHit, defeated)
         },
     )
 
@@ -279,11 +277,11 @@ class RepRaidAppTest {
         compose.activityRule.scenario.onActivity { it.setContent(content = app) }
         compose.onNodeWithText("500 health").performScrollTo().assertIsDisplayed() // Home still has the first one.
         compose.onNodeWithText("All bosses").performClick()
-        val newBoss = hasText("Couch Golem") and hasText("Ready to fight")
+        val newBoss = hasText("Kettle King") and hasText("Ready to fight")
         compose.onNode(newBoss).performScrollTo().assertIsNotSelected().performClick().assertIsSelected()
         compose.onNode(hasText("Snooze Slime") and hasText("Ready to fight")).assertIsNotSelected()
 
-        compose.onNodeWithText("Fight Couch Golem").performClick()
+        compose.onNodeWithText("Fight Kettle King").performClick()
         compose.onNodeWithText("Let's go!").performClick()
         compose.onNodeWithText("Boss with 60 health").assertIsDisplayed()
 
@@ -320,7 +318,7 @@ class RepRaidAppTest {
             compose.waitUntil { tracker.seen.lastOrNull() == timeMs }
         }
         compose.waitUntil { compose.onAllNodesWithText("60 / 60").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Couch Golem").assertIsDisplayed()
+        compose.onNodeWithText("Kettle King").assertIsDisplayed()
     }
 
     @Test
@@ -353,7 +351,7 @@ class RepRaidAppTest {
         compose.waitUntil { compose.onAllNodesWithText("Make victory card").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Make victory card").performClick()
 
-        val card = hasContentDescription("I beat Couch Golem with 3 squats. Form score 90, best combo x3")
+        val card = hasContentDescription("I beat Kettle King with 3 squats. Form score 90, best combo x3")
         compose.waitUntil { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(card).assertIsDisplayed()
         compose.onNodeWithText("Victory!").assertDoesNotExist()

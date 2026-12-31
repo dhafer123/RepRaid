@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.BossSprites
+import com.dhafer.repraid.fight.CouchGolemSprites
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.history.FinishedFight
@@ -81,8 +82,16 @@ class VictoryCardTest {
         val slime = sprite(SnoozeSlimeSprites.defeated)
         val left = CARD_WIDTH - slime.width * CARD_BOSS_SCALE - 30
         for (hero in Hero.entries) {
-            assertTrue(draw(hero).shows(slime, left, top = 330 - slime.height * CARD_BOSS_SCALE, CARD_BOSS_SCALE))
+            assertTrue(draw(hero).shows(slime, left, top = CARD_BOSS_BOTTOM - slime.height * CARD_BOSS_SCALE, CARD_BOSS_SCALE))
         }
+    }
+
+    @Test
+    fun `a high beaten boss isn't cut off at the top`() {
+        val golem = sprite(CouchGolemSprites.defeated)
+        val left = CARD_WIDTH - golem.width * CARD_BOSS_SCALE - 30
+        val upperHalf = Bitmap.createBitmap(golem, 0, 0, golem.width, golem.height / 2) // Above the hero's flames.
+        assertTrue(draw(boss = CouchGolemSprites).shows(upperHalf, left, CARD_BOSS_TOP, CARD_BOSS_SCALE))
     }
 
     @Test
@@ -99,9 +108,8 @@ class VictoryCardTest {
     @Test
     fun `every number, the date and the boss's name are drawn on the card`() {
         val card = draw()
-        val golem = with(SnoozeSlimeSprites) { BossSprites(R.string.boss_couch_golem, idle, tired, hit, criticalHit, defeated) }
         assertTrue(card.sameAs(draw()))
-        assertFalse(card.sameAs(draw(boss = golem)))
+        assertFalse(card.sameAs(draw(boss = CouchGolemSprites)))
         for (other in listOf(
             fight.copy(reps = 25),
             fight.copy(formScore = 89),

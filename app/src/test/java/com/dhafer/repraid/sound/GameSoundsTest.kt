@@ -73,7 +73,7 @@ class GameSoundsTest {
         showApp()
         assertEquals(emptyList<GameSound>(), sounds.heard()) // Opening the app is silent.
         assertEquals(listOf(Tap, Forward), tap("All bosses"))
-        assertEquals(listOf(Tap), tap("Ready to fight"))
+        assertEquals(listOf(Tap), tap("Snooze Slime"))
         assertEquals(listOf(Tap, Forward), tap("Fight Snooze Slime"))
         assertEquals(listOf(Tap), tap("Push-ups"))
         assertEquals(listOf(Back), goBack())

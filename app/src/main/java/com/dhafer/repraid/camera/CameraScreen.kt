@@ -98,7 +98,7 @@ fun CameraScreen(
     val stage by viewModel.stage.collectAsStateWithLifecycle()
     val fight by viewModel.fight.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
-    val strike = rememberStrike(fight)
+    val strike = rememberStrike(fight, viewModel.opponent.sprites.defeat)
     PlayEffects(strike, viewModel.effects)
     var panelHeight by remember { mutableStateOf(0.dp) }
 
