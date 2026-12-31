@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import com.dhafer.repraid.camera.CameraPermissionGate
 import com.dhafer.repraid.sound.WithGameSounds
+import com.dhafer.repraid.sound.WithMusic
 import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.rememberEntrance
 import com.dhafer.repraid.ui.theme.RepRaidTheme
@@ -26,8 +27,10 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalEntrance provides rememberEntrance()) {
                 RepRaidTheme {
                     WithGameSounds {
-                        CameraPermissionGate {
-                            RepRaidApp()
+                        WithMusic {
+                            CameraPermissionGate {
+                                RepRaidApp()
+                            }
                         }
                     }
                 }

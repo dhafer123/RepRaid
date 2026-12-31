@@ -98,6 +98,9 @@ class VersusIntro(plays: Boolean, private val areAnimationsOff: Boolean = false)
     /** The "VS" is there. Never true when the intro was skipped before that. */
     val hasLanded: Boolean get() = isCovering && ms >= VERSUS_FALLS_MS + FALL_MS
 
+    /** Before the clash. When the intro was skipped before it, the fight begins right away. */
+    val isBeforeClash: Boolean get() = isPlaying && !isLeaving && !hasLanded
+
     /** On the way out, taps already belong to the fight. */
     val isLeaving: Boolean get() = phase == Phase.Leaving
 

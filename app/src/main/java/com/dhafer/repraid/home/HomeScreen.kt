@@ -1,6 +1,7 @@
 package com.dhafer.repraid.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.bosses.SnoozeSlimeOpponent
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.sound.MusicSwitch
 import com.dhafer.repraid.sound.SoundSwitch
 import com.dhafer.repraid.sound.rememberEffectSettings
 import com.dhafer.repraid.ui.Entrance
@@ -118,6 +120,7 @@ private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .statusBarsPadding()
                 .padding(start = 24.dp, end = 16.dp, top = 12.dp),
@@ -130,7 +133,9 @@ private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier
                     .glideIn(entrance, From.Left)
                     .semantics { heading() },
             )
-            SoundSwitch(rememberEffectSettings(), Modifier.glideIn(entrance, From.Right))
+            val settings = rememberEffectSettings()
+            SoundSwitch(settings, Modifier.glideIn(entrance, From.Right))
+            MusicSwitch(settings, Modifier.glideIn(entrance, From.Right))
         }
         Sprite(
             animation = hero.idle,

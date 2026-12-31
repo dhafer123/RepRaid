@@ -27,11 +27,12 @@ import com.dhafer.repraid.ui.theme.Muted
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 
-/** Turns the sound and the vibration on and off, each on its own. It works in the middle of a fight too. */
+/** Turns the sound, the music and the vibration on and off, each on its own. It works in the middle of a fight too. */
 @Composable
 fun EffectSwitches(settings: EffectSettings, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SoundSwitch(settings)
+        MusicSwitch(settings)
         EffectSwitch(
             name = stringResource(R.string.vibration),
             icon = if (settings.isVibrationOn) R.drawable.ic_vibration_on else R.drawable.ic_vibration_off,
@@ -41,7 +42,7 @@ fun EffectSwitches(settings: EffectSettings, modifier: Modifier = Modifier) {
     }
 }
 
-/** For all sounds, on every screen. */
+/** For all sounds but the music, on every screen. */
 @Composable
 fun SoundSwitch(settings: EffectSettings, modifier: Modifier = Modifier) {
     EffectSwitch(
@@ -49,6 +50,18 @@ fun SoundSwitch(settings: EffectSettings, modifier: Modifier = Modifier) {
         icon = if (settings.isSoundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off,
         isOn = settings.isSoundOn,
         onChange = { settings.isSoundOn = it },
+        modifier = modifier,
+    )
+}
+
+/** For the music, on every screen. */
+@Composable
+fun MusicSwitch(settings: EffectSettings, modifier: Modifier = Modifier) {
+    EffectSwitch(
+        name = stringResource(R.string.music),
+        icon = if (settings.isMusicOn) R.drawable.ic_music_on else R.drawable.ic_music_off,
+        isOn = settings.isMusicOn,
+        onChange = { settings.isMusicOn = it },
         modifier = modifier,
     )
 }

@@ -95,6 +95,8 @@ fun CameraScreen(
     isCovered: Boolean = false,
     /** After a won fight. In the app, this plays the versus intro again. */
     onFightAgain: () -> Unit = viewModel::startNewFight,
+    /** The boss is beaten, or a new fight begins. */
+    onWonChange: (Boolean) -> Unit = {},
     settings: EffectSettings = rememberEffectSettings(),
     effects: FightEffects = rememberFightEffects(settings),
 ) {
@@ -128,6 +130,7 @@ fun CameraScreen(
         val body = (tracking as? Tracking.Running)?.body
         val isFighting = stage == SetStage.Started && !hasProblem
         val isWon = isFighting && strike.isVictory
+        LaunchedEffect(isWon) { onWonChange(isWon) }
         // The picture is always the same element and only changes its size, so the camera never has to start again.
         val pictureTop = if (isFighting) (panelHeight - FightPanelOverlap).coerceAtLeast(0.dp) else 0.dp
         Box(

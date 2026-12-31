@@ -11,13 +11,17 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 
-/** What the player wants to hear and feel. The sound switch is for all sounds of the app. Both are on until turned off, and this phone remembers it. */
+/**
+ * What the player wants to hear and feel. The sound switch is for all sounds of the app but the music, which has its own.
+ * All are on until turned off, and this phone remembers it.
+ */
 @Stable
 class EffectSettings(context: Context) {
     private val preferences = context.getSharedPreferences("sound", Context.MODE_PRIVATE)
 
     // Compose state, so the switches change right away. The setters below also save it.
     private var sound by mutableStateOf(preferences.getBoolean(SOUND, true))
+    private var music by mutableStateOf(preferences.getBoolean(MUSIC, true))
     private var vibration by mutableStateOf(preferences.getBoolean(VIBRATION, true))
 
     var isSoundOn: Boolean
@@ -25,6 +29,13 @@ class EffectSettings(context: Context) {
         set(value) {
             sound = value
             preferences.edit { putBoolean(SOUND, value) }
+        }
+
+    var isMusicOn: Boolean
+        get() = music
+        set(value) {
+            music = value
+            preferences.edit { putBoolean(MUSIC, value) }
         }
 
     var isVibrationOn: Boolean
@@ -36,6 +47,7 @@ class EffectSettings(context: Context) {
 
     private companion object {
         const val SOUND = "on"
+        const val MUSIC = "music"
         const val VIBRATION = "vibration"
     }
 }

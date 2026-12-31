@@ -25,6 +25,7 @@ import com.dhafer.repraid.bosses.opponent
 import com.dhafer.repraid.camera.CameraScreen
 import com.dhafer.repraid.camera.cameraViewModel
 import com.dhafer.repraid.fight.VERSUS_CLOSED_MS
+import com.dhafer.repraid.fight.VersusIntro
 import com.dhafer.repraid.fight.VersusScreen
 import com.dhafer.repraid.fight.rememberVersusIntro
 import com.dhafer.repraid.hero.ChooseHeroScreen
@@ -35,6 +36,8 @@ import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.setup.SetUpScreen
 import com.dhafer.repraid.sound.GameSound
 import com.dhafer.repraid.sound.LocalGameSounds
+import com.dhafer.repraid.sound.LocalMusic
+import com.dhafer.repraid.sound.Track
 import com.dhafer.repraid.ui.GlideBetween
 import com.dhafer.repraid.ui.GlidingScreen
 import com.dhafer.repraid.ui.KeepOldScreen
@@ -42,8 +45,13 @@ import com.dhafer.repraid.ui.WipedAway
 import com.dhafer.repraid.ui.glideAway
 import com.dhafer.repraid.ui.glideOver
 import com.dhafer.repraid.ui.theme.RepRaidTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.serialization.Serializable
+
+/** The victory notes, and a moment of silence after them. */
+private const val VICTORY_NOTES_MS = 2_000L
 
 // The places in the app. Android saves the list of open ones, so they have to be serializable.
 
@@ -72,6 +80,8 @@ class FightVisit(
     /** After a won fight: the intro plays again, and [isCovered] says when to start over behind it. */
     val onFightAgain: () -> Unit,
     val onHome: () -> Unit,
+    /** True when the boss is beaten, false when a new fight begins. */
+    val onWonChange: (Boolean) -> Unit,
 )
 
 /**
@@ -89,6 +99,7 @@ fun RepRaidApp(
             onHome = it.onHome,
             isCovered = it.isCovered,
             onFightAgain = it.onFightAgain,
+            onWonChange = it.onWonChange,
         )
     },
 ) {
@@ -117,6 +128,7 @@ private fun Screens(hero: Hero, bosses: List<ListedBoss>, fight: @Composable (Fi
     var exercise by rememberSaveable { mutableStateOf(Exercise.Squats) }
 
     NavigationSounds(backStack)
+    MenuMusic(backStack)
 
     NavDisplay(
         backStack = backStack,
@@ -160,6 +172,8 @@ private fun Screens(hero: Hero, bosses: List<ListedBoss>, fight: @Composable (Fi
             entry<FightKey> { key ->
                 val opponent = bosses.opponent(key.bossId)
                 val intro = rememberVersusIntro()
+                var isWon by rememberSaveable { mutableStateOf(false) }
+                if (key in backStack) FightMusic(intro, isWon)
                 with(LocalNavAnimatedContentScope.current) {
                     KeepOldScreen(VERSUS_CLOSED_MS + 100) // The set up, until the intro is in front of it.
                     WipedAway(isClosed = key !in backStack) {
@@ -173,6 +187,7 @@ private fun Screens(hero: Hero, bosses: List<ListedBoss>, fight: @Composable (Fi
                                     onBack = { backStack.remove(key) },
                                     onFightAgain = intro::playAgain,
                                     onHome = backStack::goHome,
+                                    onWonChange = { isWon = it },
                                 ),
                             )
                         }
@@ -196,6 +211,36 @@ private fun NavigationSounds(backStack: NavBackStack<NavKey>) {
                 screens.last() !is FightKey -> sounds.play(GameSound.Forward) // The versus intro has its own.
             }
             before = screens.size
+        }
+    }
+}
+
+/** The calm music is on all screens but the fight, which has [FightMusic]. */
+@Composable
+private fun MenuMusic(backStack: NavBackStack<NavKey>) {
+    val music = LocalMusic.current ?: return
+    LaunchedEffect(backStack, music) {
+        snapshotFlow { backStack.lastOrNull() is FightKey }.filter { !it }.collect { music.track = Track.Menu }
+    }
+}
+
+/** Silence until the clash, then the fight. After the last punch the victory has its own notes, and then it is calm again. */
+@Composable
+private fun FightMusic(intro: VersusIntro, isWon: Boolean) {
+    val music = LocalMusic.current ?: return
+    var isCalm by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isWon) {
+        if (isWon) delay(VICTORY_NOTES_MS)
+        isCalm = isWon
+    }
+    LaunchedEffect(intro, isWon, isCalm, music) {
+        snapshotFlow { intro.isBeforeClash }.collect { isBeforeClash ->
+            music.track = when {
+                isBeforeClash -> null
+                !isWon -> Track.Fight
+                isCalm -> Track.Menu
+                else -> null
+            }
         }
     }
 }
