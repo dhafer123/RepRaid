@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -61,6 +62,7 @@ import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.glideIn
 import com.dhafer.repraid.ui.glidingBackground
 import com.dhafer.repraid.ui.slash
+import com.dhafer.repraid.ui.theme.Critical
 import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
@@ -170,13 +172,10 @@ private fun SaveImage(card: ImageBitmap?, fight: FinishedFight, modifier: Modifi
             .padding(top = 16.dp)
             .heightIn(min = 56.dp), // The words need as much space as the button, so the card doesn't move.
     ) {
-        if (isSaved || hasFailed) {
+        if (isSaved) Saved(fight, hasGallery)
+        if (hasFailed) {
             Text(
-                text = when {
-                    hasFailed -> stringResource(R.string.card_not_saved)
-                    hasGallery -> stringResource(R.string.card_saved, CARD_ALBUM)
-                    else -> stringResource(R.string.card_saved_as_file)
-                },
+                text = stringResource(R.string.card_not_saved),
                 color = Paper,
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
@@ -196,6 +195,32 @@ private fun SaveImage(card: ImageBitmap?, fight: FinishedFight, modifier: Modifi
                 },
                 icon = painterResource(R.drawable.ic_save),
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** Cheers for the player, and says where the picture is. */
+@Composable
+private fun Saved(fight: FinishedFight, isInGallery: Boolean) {
+    val cheers = stringArrayResource(R.array.card_saved)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(
+            // The time of the victory picks one, so turning the phone doesn't change it.
+            text = cheers[(fight.finishedAt % cheers.size).toInt()],
+            color = Critical,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        if (isInGallery) {
+            Text(
+                text = stringResource(R.string.card_place, CARD_ALBUM),
+                color = Paper,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }

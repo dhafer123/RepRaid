@@ -146,9 +146,15 @@
     </plurals>
     <string name="card_score">Form score %1$d, best combo x%2$d</string>
     <string name="card_save">Save image</string>
-    <!-- The name of the album. -->
-    <string name="card_saved">Saved in your gallery, in the album \"%1$s\".</string>
-    <string name="card_saved_as_file">Saved.</string>
+    <!-- After saving. Each card has one of them. -->
+    <string-array name="card_saved">
+        <item>Saved! Now go flex.</item>
+        <item>Saved. Better show it off!</item>
+        <item>Saved. Keep it up, champ!</item>
+        <item>Saved. They won\'t believe it!</item>
+    </string-array>
+    <!-- Below that. The name of the album. -->
+    <string name="card_place">It\'s in your gallery, in the album \"%1$s\".</string>
     <string name="card_not_saved">The image wasn\'t saved. Is your phone full?</string>
 
     <string name="record_start">Record</string>

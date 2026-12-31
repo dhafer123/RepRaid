@@ -12,6 +12,10 @@ import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.history.FinishedFight
@@ -79,7 +84,7 @@ class SaveCardTest {
         compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
     }
 
-    private val savedText = "Saved in your gallery, in the album \"Rep Raid\"."
+    private val savedText = "It's in your gallery, in the album \"Rep Raid\"."
 
     private fun card(): Bitmap =
         drawVictoryCard(compose.activity, Hero.Female, SnoozeSlimeSprites, fight).asAndroidBitmap()
@@ -89,6 +94,7 @@ class SaveCardTest {
         showCard()
         tapSave()
         waitFor(savedText)
+        waitFor("Saved! Now go flex.")
 
         val (details, file) = gallery.pictures.values.single()
         assertTrue(card().sameAs(BitmapFactory.decodeFile(file.path)))
@@ -148,7 +154,8 @@ class SaveCardTest {
         val place = Uri.parse("content://${MediaStore.AUTHORITY}/chosen")
         gallery.pictures[place] = ContentValues() to File(folder.root, "chosen.png")
         cancelOrChoose(place)
-        waitFor("Saved.")
+        waitFor("Saved! Now go flex.")
+        compose.onNodeWithText(savedText).assertDoesNotExist() // The player knows the place better.
         assertTrue(File(folder.root, "chosen.png").length() > 0)
     }
 
@@ -165,6 +172,21 @@ class SaveCardTest {
                 activity.receiveResult(request, Activity.RESULT_OK, Intent().setData(place))
             }
         }
+    }
+
+    @Test
+    fun `every card has one of the cheers`() {
+        val cheers = compose.activity.resources.getStringArray(R.array.card_saved)
+        var number by mutableIntStateOf(0)
+        compose.setContent {
+            key(number) { RepRaidTheme { VictoryCardScreen(Hero.Male, SnoozeSlimeSprites, fight.copy(finishedAt = fight.finishedAt + number)) } }
+        }
+        for (cheer in cheers) {
+            tapSave()
+            waitFor(cheer)
+            number++
+        }
+        assertEquals(cheers.size, gallery.pictures.size)
     }
 
     @Test
