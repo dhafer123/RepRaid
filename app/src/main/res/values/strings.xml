@@ -132,7 +132,7 @@
     <string name="fight_again">Fight again</string>
     <string name="back_home">Back home</string>
 
-    <!-- The picture of a won fight, to show to friends. -->
+    <!-- The picture of a won fight, to keep and to show to friends. -->
     <string name="card_title">Show it off</string>
     <string name="card_knock_out">KO!</string>
     <!-- The boss, and the reps it took. -->
@@ -145,6 +145,11 @@
         <item quantity="other">I beat %2$s\nwith %1$d push-ups</item>
     </plurals>
     <string name="card_score">Form score %1$d, best combo x%2$d</string>
+    <string name="card_save">Save image</string>
+    <!-- The name of the album. -->
+    <string name="card_saved">Saved in your gallery, in the album \"%1$s\".</string>
+    <string name="card_saved_as_file">Saved.</string>
+    <string name="card_not_saved">The image wasn\'t saved. Is your phone full?</string>
 
     <string name="record_start">Record</string>
     <string name="record_stop">Stop</string>
