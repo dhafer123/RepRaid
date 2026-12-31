@@ -1,6 +1,14 @@
 <resources>
     <string name="app_name">Rep Raid</string>
 
+    <!-- Above the big name of the app, and read together with it. -->
+    <string name="welcome_to">Welcome to</string>
+    <string name="welcome_lead">Your workout is a boss fight.</string>
+    <string name="welcome_step_1">Do squats or push-ups to attack.</string>
+    <string name="welcome_step_2">Your camera counts every rep.</string>
+    <string name="welcome_step_3">Better form hits the boss harder.</string>
+    <string name="welcome_start">I\'m ready</string>
+
     <string name="permission_title">Your moves are\nthe weapon</string>
     <string name="permission_body">Rep Raid uses the camera to count your reps and check your form.</string>
     <string name="permission_promise">Your video stays on this phone.</string>

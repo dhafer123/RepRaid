@@ -67,6 +67,8 @@ class MainActivityTest {
     @get:Rule(order = 1)
     val compose = createEmptyComposeRule()
 
+    private val phone = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+
     private val camera = FakeFrontCamera()
 
     /** Sees one squat, after the countdown. */
@@ -99,7 +101,7 @@ class MainActivityTest {
 
     @Before
     fun startWithEverythingAllowed() {
-        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.CAMERA)
+        phone.grantPermissions(Manifest.permission.CAMERA)
         hilt.inject()
     }
 
@@ -113,6 +115,15 @@ class MainActivityTest {
         for (timeMs in times step 50) {
             camera.takePicture(timeMs.toLong())
             compose.waitUntil { tracker.seen.lastOrNull() == timeMs.toLong() }
+        }
+    }
+
+    @Test
+    fun `the very first launch starts with the greeting`() {
+        phone.denyPermissions(Manifest.permission.CAMERA)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("I'm ready")
+            compose.onNodeWithText("Allow camera").assertExists()
         }
     }
 

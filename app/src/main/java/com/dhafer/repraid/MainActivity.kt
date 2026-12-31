@@ -17,6 +17,7 @@ import com.dhafer.repraid.sound.WithMusic
 import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.rememberEntrance
 import com.dhafer.repraid.ui.theme.RepRaidTheme
+import com.dhafer.repraid.welcome.WelcomeGate
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -41,8 +42,10 @@ class MainActivity : ComponentActivity() {
                 RepRaidTheme {
                     WithGameSounds(settings, sounds) {
                         WithMusic {
-                            CameraPermissionGate(heroStore) {
-                                RepRaidApp(heroStore, history.levels, history.readFights)
+                            WelcomeGate(heroStore) {
+                                CameraPermissionGate(heroStore) {
+                                    RepRaidApp(heroStore, history.levels, history.readFights)
+                                }
                             }
                         }
                     }
