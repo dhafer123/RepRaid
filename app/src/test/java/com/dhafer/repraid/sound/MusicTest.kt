@@ -55,7 +55,7 @@ class MusicTest {
         RepRaidTheme {
             WithGameSounds(remember { EffectSettings(context) }, sounds = { }) {
                 WithMusic(viewModel { Music(player) }) {
-                    RepRaidApp(remember { HeroStore(context) }, levels = emptyFlow()) { visit ->
+                    RepRaidApp(remember { HeroStore(context) }, levels = emptyFlow(), fights = emptyFlow()) { visit ->
                         Column {
                             EffectSwitches(LocalEffectSettings.current)
                             Button(onClick = { visit.onWonChange(true) }) { Text("Win") }

@@ -26,6 +26,7 @@
     <string name="home_versus">VS</string>
     <string name="home_boss_health">%1$d health</string>
     <string name="home_all_bosses">All bosses</string>
+    <string name="home_past_fights">Past fights</string>
     <string name="home_fight">Fight</string>
 
     <string name="muscles_legs">Legs</string>
@@ -38,6 +39,19 @@
     <string name="bosses_ready">Ready to fight</string>
     <string name="bosses_locked">Coming later</string>
     <string name="bosses_fight">Fight %1$s</string>
+
+    <string name="past_fights_title">Past fights</string>
+    <string name="past_fights_none">No fights yet. Beat a boss, and it shows up here.</string>
+    <string name="past_fights_unreadable">Your past fights can\'t be read right now. Close the app and open it again.</string>
+    <!-- The reps of a won fight. -->
+    <plurals name="past_fight_squats">
+        <item quantity="one">%1$d squat</item>
+        <item quantity="other">%1$d squats</item>
+    </plurals>
+    <plurals name="past_fight_push_ups">
+        <item quantity="one">%1$d push-up</item>
+        <item quantity="other">%1$d push-ups</item>
+    </plurals>
 
     <string name="set_up_title">Pick your attack</string>
     <string name="exercise_squats">Squats</string>

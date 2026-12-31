@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,6 +74,7 @@ fun HomeScreen(
     levels: Levels?,
     onFight: () -> Unit,
     onAllBosses: () -> Unit,
+    onPastFights: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val entrance = LocalEntrance.current
@@ -95,20 +97,21 @@ fun HomeScreen(
             )
         }
         Column(
-            horizontalAlignment = Alignment.End,
-            modifier = Modifier
+            Modifier
                 .navigationBarsPadding()
                 .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
         ) {
-            SlantedButton(
-                text = stringResource(R.string.home_all_bosses),
-                onClick = onAllBosses,
-                color = Ink,
-                textColor = Paper,
-                border = BorderStroke(3.dp, Paper),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.glideIn(entrance, From.Right, order = 1),
-            )
+            // Next to each other, or below each other with big text.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glideIn(entrance, From.Right, order = 1),
+            ) {
+                SmallButton(stringResource(R.string.home_past_fights), onPastFights)
+                SmallButton(stringResource(R.string.home_all_bosses), onAllBosses)
+            }
             SlantedButton(
                 text = stringResource(R.string.home_fight),
                 onClick = onFight,
@@ -119,6 +122,19 @@ fun HomeScreen(
             )
         }
     }
+}
+
+/** For everything but the fight. */
+@Composable
+private fun SmallButton(text: String, onClick: () -> Unit) {
+    SlantedButton(
+        text = text,
+        onClick = onClick,
+        color = Ink,
+        textColor = Paper,
+        border = BorderStroke(3.dp, Paper),
+        style = MaterialTheme.typography.titleLarge,
+    )
 }
 
 @Composable
@@ -282,6 +298,7 @@ private fun PreviewHome(hero: Hero) {
                 levels = Levels(legs = Level(xp = 760), arms = Level(xp = 380)),
                 onFight = {},
                 onAllBosses = {},
+                onPastFights = {},
             )
         }
     }

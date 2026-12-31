@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
                     WithGameSounds(settings, sounds) {
                         WithMusic {
                             CameraPermissionGate(heroStore) {
-                                RepRaidApp(heroStore, history.levels)
+                                RepRaidApp(heroStore, history.levels, history.readFights)
                             }
                         }
                     }

@@ -171,6 +171,13 @@ class MainActivityTest {
         assertEquals("snooze-slime", fight.bossId)
         assertEquals(Exercise.Squats, fight.exercise)
         assertEquals(18, fight.reps)
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("Past fights")
+            compose.waitUntilExactlyOneExists(
+                hasText("Snooze Slime") and hasText("18 squats") and hasText(fight.formScore.toString()),
+            )
+        }
     }
 
     @Test

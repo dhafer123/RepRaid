@@ -2,17 +2,23 @@ package com.dhafer.repraid.history
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteFullException
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dhafer.repraid.levels.Levels
 import com.dhafer.repraid.reps.Exercise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.single
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -75,6 +81,16 @@ class FightDatabaseTest {
         }
 
         assertEquals(listOf(squats.copy(id = 1)), savedFights())
+    }
+
+    @Test
+    fun `when the file can't be read, screens learn about it and the levels stay away`() = runBlocking {
+        val broken = object : FinishedFightDao by FakeFinishedFightDao() {
+            override fun observeAll() = flow<List<FinishedFight>> { throw SQLiteDatabaseCorruptException() }
+        }
+        val history = FightHistory(broken, scope = this)
+        assertTrue(history.readFights.single().isFailure)
+        assertEquals(emptyList<Levels>(), history.levels.toList())
     }
 
     @Test

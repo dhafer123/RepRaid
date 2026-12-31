@@ -32,6 +32,8 @@ import com.dhafer.repraid.fight.rememberVersusIntro
 import com.dhafer.repraid.hero.ChooseHeroScreen
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
+import com.dhafer.repraid.history.FinishedFight
+import com.dhafer.repraid.history.PastFightsScreen
 import com.dhafer.repraid.home.HomeScreen
 import com.dhafer.repraid.levels.Levels
 import com.dhafer.repraid.reps.Exercise
@@ -65,6 +67,9 @@ data object HomeKey : NavKey
 data object BossesKey : NavKey
 
 @Serializable
+data object PastFightsKey : NavKey
+
+@Serializable
 data class SetUpKey(val bossId: String) : NavKey
 
 /** The camera with the fight, up to the victory. */
@@ -95,6 +100,7 @@ class FightVisit(
 fun RepRaidApp(
     heroStore: HeroStore,
     levels: Flow<Levels>,
+    fights: Flow<Result<List<FinishedFight>>>,
     bosses: List<ListedBoss> = AllBosses,
     fight: @Composable (FightVisit) -> Unit = {
         CameraScreen(
@@ -122,7 +128,7 @@ fun RepRaidApp(
                     chosenHero = it
                 },
             )
-            else -> RepRaidTheme(hero.colors) { Screens(hero, newestLevels, bosses, fight) }
+            else -> RepRaidTheme(hero.colors) { Screens(hero, newestLevels, fights, bosses, fight) }
         }
     }
 }
@@ -132,6 +138,7 @@ fun RepRaidApp(
 private fun Screens(
     hero: Hero,
     levels: Levels?,
+    fights: Flow<Result<List<FinishedFight>>>,
     bosses: List<ListedBoss>,
     fight: @Composable (FightVisit) -> Unit,
 ) {
@@ -164,8 +171,13 @@ private fun Screens(
                         levels = levels,
                         onFight = { backStack.open(SetUpKey(opponent.id), from = key) },
                         onAllBosses = { backStack.open(BossesKey, from = key) },
+                        onPastFights = { backStack.open(PastFightsKey, from = key) },
                     )
                 }
+            }
+            entry<PastFightsKey> { key ->
+                val newestFights by fights.collectAsStateWithLifecycle(initialValue = null)
+                Glide(key, backStack) { PastFightsScreen(newestFights, bosses) }
             }
             entry<BossesKey> { key ->
                 Glide(key, backStack) {

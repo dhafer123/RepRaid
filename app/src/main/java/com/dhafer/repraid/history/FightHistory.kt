@@ -8,6 +8,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -21,10 +22,15 @@ class FightHistory @Inject constructor(
     /** The newest first. */
     val fights: Flow<List<FinishedFight>> = dao.observeAll()
 
+    /** The same for a screen, which has to say so when the file can't be read. Then a failure comes, and nothing after it. */
+    val readFights: Flow<Result<List<FinishedFight>>> = fights
+        .map { Result.success(it) }
+        .catchUnreadable { emit(Result.failure(it)) }
+
     /** The levels from all those fights. When the file can't be read, nothing comes, because level 1 would be wrong. */
     val levels: Flow<Levels> = fights
         .map { Levels(it) }
-        .catch { e -> if (e is SQLException) Log.e(TAG, "The fights can't be read", e) else throw e }
+        .catchUnreadable { }
 
     /** Returns right away. The fight is saved even when the player leaves the screen in the same moment. */
     fun save(fight: FinishedFight) {
@@ -35,6 +41,12 @@ class FightHistory @Inject constructor(
                 Log.e(TAG, "The fight wasn't saved", e)
             }
         }
+    }
+
+    private fun <T> Flow<T>.catchUnreadable(action: suspend FlowCollector<T>.(SQLException) -> Unit): Flow<T> = catch { e ->
+        if (e !is SQLException) throw e
+        Log.e(TAG, "The fights can't be read", e)
+        action(e)
     }
 
     private companion object {
