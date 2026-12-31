@@ -23,12 +23,17 @@ android {
         minSdk = 28 // Android 9, the oldest version MediaPipe 1.5.0 supports
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            // Its own app on the phone. Otherwise it could only replace the signed one after uninstalling it,
+            // and that deletes the saved fights.
+            applicationIdSuffix = ".debug"
+        }
         release {
             optimization {
                 enable = true
@@ -50,8 +55,9 @@ android {
         noCompress += "task" // The pose model is read straight from the APK.
     }
     packaging {
-        // Compresses MediaPipe's native code. The APK is shared as a file, not through a store.
+        // Compresses MediaPipe's native code and all Kotlin code. The APK is shared as a file, not through a store.
         jniLibs.useLegacyPackaging = true
+        dex.useLegacyPackaging = true
     }
     testOptions {
         unitTests {

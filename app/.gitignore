@@ -1,1 +1,3 @@
 /build
+# Where Android Studio puts the signed app.
+/release
