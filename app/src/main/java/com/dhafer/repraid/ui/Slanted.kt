@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.dhafer.repraid.sound.withTapSound
 
 /** A slab that leans to the right. [slant] is how far the top edge is pushed over. */
 class SlantedShape(private val slant: Dp) : Shape {
@@ -55,7 +56,7 @@ fun SlantedButton(
     style: TextStyle = MaterialTheme.typography.headlineMedium,
 ) {
     Button(
-        onClick = onClick,
+        onClick = withTapSound(onClick),
         shape = SlantedShape(slant = 17.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = textColor),
         border = border,

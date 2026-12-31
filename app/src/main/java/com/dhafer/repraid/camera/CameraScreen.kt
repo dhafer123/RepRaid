@@ -46,8 +46,6 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.fight.BossHealth
 import com.dhafer.repraid.fight.Combo
-import com.dhafer.repraid.fight.EffectSettings
-import com.dhafer.repraid.fight.EffectSwitches
 import com.dhafer.repraid.fight.Fight
 import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.fight.FightPanel
@@ -55,7 +53,6 @@ import com.dhafer.repraid.fight.FightPanelOverlap
 import com.dhafer.repraid.fight.PlayEffects
 import com.dhafer.repraid.fight.Strike
 import com.dhafer.repraid.fight.VictoryScreen
-import com.dhafer.repraid.fight.rememberEffectSettings
 import com.dhafer.repraid.fight.rememberFightEffects
 import com.dhafer.repraid.fight.rememberStrike
 import com.dhafer.repraid.hero.Hero
@@ -69,6 +66,9 @@ import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.GetReadyHeader
 import com.dhafer.repraid.reps.RepCount
 import com.dhafer.repraid.reps.SetStage
+import com.dhafer.repraid.sound.EffectSettings
+import com.dhafer.repraid.sound.EffectSwitches
+import com.dhafer.repraid.sound.rememberEffectSettings
 import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton

@@ -36,6 +36,8 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.bosses.SnoozeSlimeOpponent
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.sound.SoundSwitch
+import com.dhafer.repraid.sound.rememberEffectSettings
 import com.dhafer.repraid.ui.Entrance
 import com.dhafer.repraid.ui.From
 import com.dhafer.repraid.ui.LocalEntrance
@@ -114,15 +116,22 @@ private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier
             .fillMaxWidth()
             .drawBehind { heroSide(colors, entrance) },
     ) {
-        OutlinedText(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.displaySmall,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = 12.dp)
-                .glideIn(entrance, From.Left)
-                .semantics { heading() },
-        )
+                .padding(start = 24.dp, end = 16.dp, top = 12.dp),
+        ) {
+            OutlinedText(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.displaySmall,
+                modifier = Modifier
+                    .weight(1f)
+                    .glideIn(entrance, From.Left)
+                    .semantics { heading() },
+            )
+            SoundSwitch(rememberEffectSettings(), Modifier.glideIn(entrance, From.Right))
+        }
         Sprite(
             animation = hero.idle,
             modifier = Modifier

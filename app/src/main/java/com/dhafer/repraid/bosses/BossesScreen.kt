@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.Boss
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
+import com.dhafer.repraid.sound.withTapSound
 import com.dhafer.repraid.ui.From
 import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
@@ -147,7 +148,7 @@ private fun OpponentBand(
                 interactionSource = null,
                 indication = null,
                 role = Role.RadioButton,
-                onClick = onClick,
+                onClick = withTapSound(onClick),
             )
             .padding(start = 24.dp, end = 8.dp, bottom = 46.dp),
     ) {

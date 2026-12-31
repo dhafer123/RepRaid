@@ -24,14 +24,19 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.IntOffset
+import com.dhafer.repraid.sound.GameSound
+import com.dhafer.repraid.sound.LocalGameSounds
 import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.Paper
+import kotlinx.coroutines.flow.drop
 
 /** Going back is quicker than coming in. */
 private const val GO_BACK_MS = 360
@@ -48,6 +53,12 @@ fun glideAway(): ContentTransform = EnterTransition.None togetherWith ExitTransi
 /** Shows [content] for [target]. When [target] changes, the new screen glides in over the old one. */
 @Composable
 fun <T> GlideBetween(target: T, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+    val sounds = LocalGameSounds.current
+    val current by rememberUpdatedState(target)
+    LaunchedEffect(sounds) {
+        // The first value is the screen that is already there.
+        snapshotFlow { current }.drop(1).collect { sounds.play(GameSound.Forward) }
+    }
     AnimatedContent(
         targetState = target,
         transitionSpec = { glideOver() using null }, // Every screen has the same size.

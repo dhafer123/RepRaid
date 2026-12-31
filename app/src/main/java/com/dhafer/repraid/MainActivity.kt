@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import com.dhafer.repraid.camera.CameraPermissionGate
+import com.dhafer.repraid.sound.WithGameSounds
 import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.rememberEntrance
 import com.dhafer.repraid.ui.theme.RepRaidTheme
@@ -24,8 +25,10 @@ class MainActivity : ComponentActivity() {
             // The first screen after the launch glides in too, whichever that is.
             CompositionLocalProvider(LocalEntrance provides rememberEntrance()) {
                 RepRaidTheme {
-                    CameraPermissionGate {
-                        RepRaidApp()
+                    WithGameSounds {
+                        CameraPermissionGate {
+                            RepRaidApp()
+                        }
                     }
                 }
             }

@@ -1,11 +1,13 @@
 package com.dhafer.repraid
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -31,6 +33,8 @@ import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.home.HomeScreen
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.setup.SetUpScreen
+import com.dhafer.repraid.sound.GameSound
+import com.dhafer.repraid.sound.LocalGameSounds
 import com.dhafer.repraid.ui.GlideBetween
 import com.dhafer.repraid.ui.GlidingScreen
 import com.dhafer.repraid.ui.KeepOldScreen
@@ -38,6 +42,7 @@ import com.dhafer.repraid.ui.WipedAway
 import com.dhafer.repraid.ui.glideAway
 import com.dhafer.repraid.ui.glideOver
 import com.dhafer.repraid.ui.theme.RepRaidTheme
+import kotlinx.coroutines.flow.drop
 import kotlinx.serialization.Serializable
 
 // The places in the app. Android saves the list of open ones, so they have to be serializable.
@@ -111,6 +116,8 @@ private fun Screens(hero: Hero, bosses: List<ListedBoss>, fight: @Composable (Fi
     // Kept here and not on the set up screen, so the next fight starts with the same exercise.
     var exercise by rememberSaveable { mutableStateOf(Exercise.Squats) }
 
+    NavigationSounds(backStack)
+
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -175,6 +182,22 @@ private fun Screens(hero: Hero, bosses: List<ListedBoss>, fight: @Composable (Fi
             }
         },
     )
+}
+
+/** One sound for each change of the screen, whether a button, the phone's back button or a gesture caused it. */
+@Composable
+private fun NavigationSounds(backStack: NavBackStack<NavKey>) {
+    val sounds = LocalGameSounds.current
+    LaunchedEffect(backStack, sounds) {
+        var before = backStack.size
+        snapshotFlow { backStack.toList() }.drop(1).collect { screens ->
+            when {
+                screens.size < before -> sounds.play(GameSound.Back)
+                screens.last() !is FightKey -> sounds.play(GameSound.Forward) // The versus intro has its own.
+            }
+            before = screens.size
+        }
+    }
 }
 
 @Composable

@@ -1,4 +1,4 @@
-package com.dhafer.repraid.fight
+package com.dhafer.repraid.sound
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -7,10 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 
-/** What the player wants to hear and feel in a fight. Both are on until turned off, and this phone remembers it. */
+/** What the player wants to hear and feel. The sound switch is for all sounds of the app. Both are on until turned off, and this phone remembers it. */
 @Stable
 class EffectSettings(context: Context) {
     private val preferences = context.getSharedPreferences("sound", Context.MODE_PRIVATE)
@@ -39,8 +40,12 @@ class EffectSettings(context: Context) {
     }
 }
 
+/** The settings of the whole app, so a switch on one screen also changes the others. */
+val LocalEffectSettings = staticCompositionLocalOf<EffectSettings?> { null }
+
+/** The ones of the app, or new ones where there are none, as in previews. */
 @Composable
 fun rememberEffectSettings(): EffectSettings {
     val context = LocalContext.current
-    return remember { EffectSettings(context) }
+    return LocalEffectSettings.current ?: remember { EffectSettings(context) }
 }

@@ -13,16 +13,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
+import com.dhafer.repraid.sound.GameSound
+import com.dhafer.repraid.sound.LocalGameSounds
 import com.dhafer.repraid.ui.areAnimationsOff
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 
 /** From here on the two sides cover the whole screen. */
 const val VERSUS_CLOSED_MS = 360
 
-/** The "VS" has landed, and everything stands still. */
+private const val VERSUS_FALLS_MS = 480
+private const val FALL_MS = 180
+
+/** Everything stands still. */
 const val VERSUS_SETTLED_MS = 860
 
 /** The two sides start to leave. */
@@ -59,11 +67,6 @@ class VersusMoment(private val ms: Int, private val leavingMs: Int = 0) {
     val push: Float get() = sin(PI * part(ms, VERSUS_FALLS_MS + FALL_MS, 200)).toFloat()
 
     private fun part(time: Int, start: Int, length: Int): Float = ((time - start) / length.toFloat()).coerceIn(0f, 1f)
-
-    private companion object {
-        const val VERSUS_FALLS_MS = 480
-        const val FALL_MS = 180
-    }
 }
 
 /**
@@ -91,6 +94,9 @@ class VersusIntro(plays: Boolean, private val areAnimationsOff: Boolean = false)
 
     /** Nothing of the fight can be seen. */
     val isCovering: Boolean get() = phase == Phase.Showing
+
+    /** The "VS" is there. Never true when the intro was skipped before that. */
+    val hasLanded: Boolean get() = isCovering && ms >= VERSUS_FALLS_MS + FALL_MS
 
     /** On the way out, taps already belong to the fight. */
     val isLeaving: Boolean get() = phase == Phase.Leaving
@@ -144,5 +150,11 @@ fun rememberVersusIntro(): VersusIntro {
     val intro = remember { VersusIntro(plays = !wasShown, areAnimationsOff) }
     LaunchedEffect(Unit) { wasShown = true }
     LaunchedEffect(intro.isPlaying) { if (intro.isPlaying) intro.play() }
+
+    val sounds = LocalGameSounds.current
+    LaunchedEffect(intro, sounds) {
+        launch { snapshotFlow { intro.isPlaying }.filter { it }.collect { sounds.play(GameSound.Forward) } }
+        launch { snapshotFlow { intro.hasLanded }.filter { it }.collect { sounds.play(GameSound.Clash) } }
+    }
     return intro
 }

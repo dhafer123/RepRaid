@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.reps.Exercise
+import com.dhafer.repraid.sound.withTapSound
 import com.dhafer.repraid.ui.Entrance
 import com.dhafer.repraid.ui.From
 import com.dhafer.repraid.ui.LocalEntrance
@@ -101,7 +102,7 @@ fun VictoryScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(
-                onClick = onHome,
+                onClick = withTapSound(onHome),
                 colors = ButtonDefaults.textButtonColors(contentColor = Paper),
                 modifier = Modifier
                     .fillMaxWidth()

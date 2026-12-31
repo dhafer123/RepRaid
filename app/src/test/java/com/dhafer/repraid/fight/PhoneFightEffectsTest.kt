@@ -7,6 +7,8 @@ import android.os.VibratorManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
+import com.dhafer.repraid.sound.EffectSettings
+import com.dhafer.repraid.sound.gameSoundPool
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -24,7 +26,7 @@ class PhoneFightEffectsTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val settings = EffectSettings(context)
-    private val soundPool = fightSoundPool()
+    private val soundPool = gameSoundPool()
 
     private val sounds = listOf(
         R.raw.sound_hit_weak,

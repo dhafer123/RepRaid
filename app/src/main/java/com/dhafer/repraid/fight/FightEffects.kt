@@ -1,7 +1,6 @@
 package com.dhafer.repraid.fight
 
 import android.content.Context
-import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.Build
 import android.os.VibrationAttributes
@@ -15,6 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import com.dhafer.repraid.R
+import com.dhafer.repraid.sound.EffectSettings
+import com.dhafer.repraid.sound.GameAudio
+import com.dhafer.repraid.sound.gameSoundPool
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
@@ -49,23 +51,12 @@ fun PlayEffects(strike: Strike, effects: FightEffects) {
 @Composable
 fun rememberFightEffects(settings: EffectSettings): FightEffects {
     val context = LocalContext.current
-    val effects = remember(settings) { PhoneFightEffects(context, settings, fightSoundPool()) }
+    val effects = remember(settings) { PhoneFightEffects(context, settings, gameSoundPool()) }
     DisposableEffect(effects) {
         onDispose { effects.close() }
     }
     return effects
 }
-
-private val GameAudio = AudioAttributes.Builder()
-    .setUsage(AudioAttributes.USAGE_GAME)
-    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-    .build()
-
-/** A SoundPool keeps short sounds ready in memory, so they start right away. */
-fun fightSoundPool(): SoundPool = SoundPool.Builder()
-    .setMaxStreams(3) // The end of the last hit and the victory can overlap.
-    .setAudioAttributes(GameAudio)
-    .build()
 
 /**
  * Vibrates, and plays sounds as loud as the phone's media volume. It looks at the [settings] for every hit,

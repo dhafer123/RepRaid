@@ -55,6 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
+import com.dhafer.repraid.sound.withTapSound
 import com.dhafer.repraid.ui.ENTRANCE_MS
 import com.dhafer.repraid.ui.Entrance
 import com.dhafer.repraid.ui.From
@@ -178,7 +179,7 @@ private fun HeroSide(
                 interactionSource = null,
                 indication = null,
                 role = Role.RadioButton,
-                onClick = onClick,
+                onClick = withTapSound(onClick),
             ),
     ) {
         // Glides in for the chosen hero and out for the other one. Its place is always there, so nothing else moves.

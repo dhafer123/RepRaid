@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.dhafer.repraid.R
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.sound.withTapSound
 import com.dhafer.repraid.ui.From
 import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
@@ -141,7 +142,7 @@ private fun Buttons(
     )
     Spacer(Modifier.height(8.dp))
     TextButton(
-        onClick = if (step == PermissionStep.Ask) onNotNow else onOpenSettings,
+        onClick = withTapSound(if (step == PermissionStep.Ask) onNotNow else onOpenSettings),
         colors = ButtonDefaults.textButtonColors(contentColor = Paper),
         modifier = Modifier
             .fillMaxWidth()

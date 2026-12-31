@@ -1,4 +1,4 @@
-package com.dhafer.repraid.fight
+package com.dhafer.repraid.sound
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -31,12 +31,7 @@ import com.dhafer.repraid.ui.theme.RepRaidTheme
 @Composable
 fun EffectSwitches(settings: EffectSettings, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        EffectSwitch(
-            name = stringResource(R.string.sound),
-            icon = if (settings.isSoundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off,
-            isOn = settings.isSoundOn,
-            onChange = { settings.isSoundOn = it },
-        )
+        SoundSwitch(settings)
         EffectSwitch(
             name = stringResource(R.string.vibration),
             icon = if (settings.isVibrationOn) R.drawable.ic_vibration_on else R.drawable.ic_vibration_off,
@@ -46,17 +41,43 @@ fun EffectSwitches(settings: EffectSettings, modifier: Modifier = Modifier) {
     }
 }
 
+/** For all sounds, on every screen. */
+@Composable
+fun SoundSwitch(settings: EffectSettings, modifier: Modifier = Modifier) {
+    EffectSwitch(
+        name = stringResource(R.string.sound),
+        icon = if (settings.isSoundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off,
+        isOn = settings.isSoundOn,
+        onChange = { settings.isSoundOn = it },
+        modifier = modifier,
+    )
+}
+
 /** White is on, like the chosen exercise on the set up screen. */
 @Composable
-private fun EffectSwitch(name: String, @DrawableRes icon: Int, isOn: Boolean, onChange: (Boolean) -> Unit) {
+private fun EffectSwitch(
+    name: String,
+    @DrawableRes icon: Int,
+    isOn: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sounds = LocalGameSounds.current
     val shape = SlantedShape(slant = 10.dp)
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
+        modifier = modifier
             .size(width = 60.dp, height = 52.dp)
             .clip(shape)
             .background(if (isOn) Ink else Muted)
-            .toggleable(value = isOn, role = Role.Switch, onValueChange = onChange)
+            .toggleable(
+                value = isOn,
+                role = Role.Switch,
+                onValueChange = {
+                    onChange(it)
+                    sounds.play(GameSound.Tap) // After the change: turning the sound on beeps, turning it off doesn't.
+                },
+            )
             .semantics { contentDescription = name }
             .padding(3.dp) // What stays visible around the inner slab is the outline.
             .background(if (isOn) Paper else Ink, shape),

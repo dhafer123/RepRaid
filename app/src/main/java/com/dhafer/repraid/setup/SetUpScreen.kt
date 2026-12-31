@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.reps.Exercise
+import com.dhafer.repraid.sound.withTapSound
 import com.dhafer.repraid.ui.From
 import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.SlantedButton
@@ -141,7 +142,7 @@ private fun ExerciseCard(
             .background(if (isChosen) Paper else Ink)
             .border(4.dp, Ink, shape)
             // Screen readers say "selected", which others see from the color.
-            .selectable(selected = isChosen, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = isChosen, role = Role.RadioButton, onClick = withTapSound(onClick))
             .padding(horizontal = 12.dp, vertical = 14.dp),
     ) {
         Icon(

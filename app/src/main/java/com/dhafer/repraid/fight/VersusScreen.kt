@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dhafer.repraid.R
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.sound.GameSound
+import com.dhafer.repraid.sound.LocalGameSounds
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.Sprite
 import com.dhafer.repraid.ui.asTextSize
@@ -42,6 +44,7 @@ import com.dhafer.repraid.ui.theme.RepRaidTheme
 /** Plays the [intro] on top of whatever is there. A tap skips it. */
 @Composable
 fun VersusScreen(intro: VersusIntro, hero: Hero, boss: BossSprites, modifier: Modifier = Modifier) {
+    val sounds = LocalGameSounds.current
     if (!intro.isPlaying) return
     Versus(
         moment = { intro.moment },
@@ -54,7 +57,10 @@ fun VersusScreen(intro: VersusIntro, hero: Hero, boss: BossSprites, modifier: Mo
                 interactionSource = null,
                 indication = null, // Android's own answer to a touch is a dark box.
                 onClickLabel = stringResource(R.string.versus_skip),
-                onClick = intro::skip,
+                onClick = {
+                    if (intro.isCovering) sounds.play(GameSound.Tap)
+                    intro.skip()
+                },
             )
         },
     )

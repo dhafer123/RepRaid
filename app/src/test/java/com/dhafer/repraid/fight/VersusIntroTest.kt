@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -40,6 +41,9 @@ import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyWithKnees
+import com.dhafer.repraid.sound.FakeGameSounds
+import com.dhafer.repraid.sound.GameSound
+import com.dhafer.repraid.sound.LocalGameSounds
 import com.dhafer.repraid.ui.theme.BossRed
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import org.junit.Assert.assertEquals
@@ -65,6 +69,7 @@ class VersusIntroTest {
     private var cameraTaps = 0
     private lateinit var visit: FightVisit
 
+    private val sounds = FakeGameSounds()
     private var bosses: List<ListedBoss> = AllBosses
 
     private val fakeFight = @Composable { visit: FightVisit ->
@@ -90,7 +95,11 @@ class VersusIntroTest {
 
     private fun setContent(fight: @Composable (FightVisit) -> Unit = fakeFight) =
         compose.activityRule.scenario.onActivity {
-            it.setContent { RepRaidTheme { RepRaidApp(bosses, fight) } }
+            it.setContent {
+                CompositionLocalProvider(LocalGameSounds provides sounds) {
+                    RepRaidTheme { RepRaidApp(bosses, fight) }
+                }
+            }
         }
 
     private fun openSetUp() {
@@ -165,6 +174,32 @@ class VersusIntroTest {
     }
 
     @Test
+    fun `the clash comes when the VS lands`() {
+        show()
+        openSetUp()
+        letsGo()
+        compose.mainClock.advanceTimeBy(560)
+        assertFalse(GameSound.Clash in sounds.heard())
+        compose.mainClock.advanceTimeBy(160)
+        assertEquals(listOf(GameSound.Clash), sounds.heard())
+        compose.mainClock.advanceTimeBy(3_000)
+        assertEquals(emptyList<GameSound>(), sounds.heard())
+    }
+
+    @Test
+    fun `an intro that is skipped before the clash stays without one`() {
+        show()
+        openSetUp()
+        letsGo()
+        compose.mainClock.advanceTimeBy(450)
+        sounds.heard()
+        tap()
+        compose.mainClock.advanceTimeBy(3_000)
+        assertEquals(listOf(GameSound.Tap), sounds.heard())
+        assertFight()
+    }
+
+    @Test
     fun `turning the phone doesn't play it again, neither during the intro nor in the fight`() {
         show()
         openSetUp()
@@ -173,10 +208,12 @@ class VersusIntroTest {
         repeat(2) {
             compose.activityRule.scenario.recreate()
             setContent()
+            sounds.heard()
             compose.mainClock.advanceTimeByFrame()
             assertFight()
             compose.mainClock.advanceTimeBy(1_000)
             assertFight()
+            assertEquals(emptyList<GameSound>(), sounds.heard())
         }
     }
 
@@ -247,8 +284,10 @@ class VersusIntroTest {
         stand(forMs = 7_500)
         compose.onNodeWithText("Victory!").assertIsDisplayed()
 
+        sounds.heard()
         compose.onNodeWithText("Fight again").performClick()
         compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(listOf(GameSound.Tap, GameSound.Forward, GameSound.Clash), sounds.heard())
         compose.onNodeWithText("VS").assertIsDisplayed()
         stand(forMs = 1_000) // Already in position, but nobody counts down behind the intro.
         compose.onNodeWithText("Victory!").assertDoesNotExist()

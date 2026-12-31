@@ -17,7 +17,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.R
-import com.dhafer.repraid.fight.EffectSettings
 import com.dhafer.repraid.fight.FakeFightEffects
 import com.dhafer.repraid.fight.HitStrength
 import com.dhafer.repraid.hero.Hero
@@ -27,6 +26,7 @@ import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.pose.pushUpBody
 import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.Exercise
+import com.dhafer.repraid.sound.EffectSettings
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
