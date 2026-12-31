@@ -6,10 +6,7 @@ import android.media.SoundPool
 import androidx.annotation.RawRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
 import com.dhafer.repraid.R
 
 /** The sounds outside of the fight. */
@@ -37,13 +34,7 @@ val LocalGameSounds = staticCompositionLocalOf { GameSounds { } }
 
 /** Gives the whole app its sounds, and one place for the switches. */
 @Composable
-fun WithGameSounds(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val settings = rememberEffectSettings()
-    val sounds = remember(settings) { PhoneGameSounds(context, settings, gameSoundPool()) }
-    DisposableEffect(sounds) {
-        onDispose { sounds.close() }
-    }
+fun WithGameSounds(settings: EffectSettings, sounds: GameSounds, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalEffectSettings provides settings, LocalGameSounds provides sounds, content = content)
 }
 

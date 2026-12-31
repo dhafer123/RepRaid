@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -23,7 +23,7 @@ import com.dhafer.repraid.bosses.ListedBoss
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.bosses.opponent
 import com.dhafer.repraid.camera.CameraScreen
-import com.dhafer.repraid.camera.cameraViewModel
+import com.dhafer.repraid.camera.CameraViewModel
 import com.dhafer.repraid.fight.VERSUS_CLOSED_MS
 import com.dhafer.repraid.fight.VersusIntro
 import com.dhafer.repraid.fight.VersusScreen
@@ -90,10 +90,13 @@ class FightVisit(
  */
 @Composable
 fun RepRaidApp(
+    heroStore: HeroStore,
     bosses: List<ListedBoss> = AllBosses,
     fight: @Composable (FightVisit) -> Unit = {
         CameraScreen(
-            viewModel = cameraViewModel(it.opponent, it.exercise),
+            viewModel = hiltViewModel<CameraViewModel, CameraViewModel.Factory> { factory ->
+                factory.create(it.opponent, it.exercise)
+            },
             hero = it.hero,
             onBack = it.onBack,
             onHome = it.onHome,
@@ -103,15 +106,13 @@ fun RepRaidApp(
         )
     },
 ) {
-    val context = LocalContext.current
-    val store = remember { HeroStore(context) }
-    var chosenHero by remember { mutableStateOf(store.hero) }
+    var chosenHero by remember { mutableStateOf(heroStore.hero) }
 
     GlideBetween(chosenHero) { hero ->
         when (hero) {
             null -> ChooseHeroScreen(
                 onContinue = {
-                    store.hero = it
+                    heroStore.hero = it
                     chosenHero = it
                 },
             )

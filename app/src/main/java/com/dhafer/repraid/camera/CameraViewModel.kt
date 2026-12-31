@@ -7,7 +7,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dhafer.repraid.bosses.Opponent
+import com.dhafer.repraid.di.TrackingDispatcher
 import com.dhafer.repraid.fight.Fight
+import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FrameRate
@@ -20,9 +22,13 @@ import com.dhafer.repraid.reps.StartCountdown
 import com.dhafer.repraid.reps.newMeter
 import com.dhafer.repraid.reps.score
 import com.google.mediapipe.framework.MediaPipeException
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.inject.Provider
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
@@ -47,17 +53,28 @@ sealed interface Tracking {
  * Runs the front camera, hands its picture to the screen and finds the player's body in it.
  * Once the player is in position it counts down, and then each rep is counted, scored and hits the boss.
  * [recorder] saves what was found. Without one, nothing can be recorded.
+ *
+ * Hilt makes it, with everything from the `di` package. Only the two [Assisted] ones come from the screen.
  */
-class CameraViewModel(
+@HiltViewModel(assistedFactory = CameraViewModel.Factory::class)
+class CameraViewModel @AssistedInject constructor(
     private val frontCamera: FrontCamera,
     /** Who the player fights. */
-    val opponent: Opponent,
+    @Assisted val opponent: Opponent,
     /** What the player does in this set. */
-    val exercise: Exercise,
-    private val trackingDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    val recorder: WorkoutRecorder? = null,
-    private val createTracker: () -> BodyTracker,
+    @Assisted val exercise: Exercise,
+    @param:TrackingDispatcher private val trackingDispatcher: CoroutineDispatcher,
+    val recorder: WorkoutRecorder?,
+    /** The sounds and the vibration of this fight. */
+    val effects: FightEffects,
+    /** Makes a new tracker each time it is asked. Loading the model is slow, so that happens away from the main thread. */
+    private val newTracker: Provider<BodyTracker>,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(opponent: Opponent, exercise: Exercise): CameraViewModel
+    }
 
     private val _surfaceRequest = MutableStateFlow<SurfaceRequest?>(null)
 
@@ -146,7 +163,7 @@ class CameraViewModel(
     private suspend fun trackBody(frames: ReceiveChannel<CameraFrame>) {
         _tracking.value = Tracking.Starting
         try {
-            createTracker().use { tracker ->
+            newTracker.get().use { tracker ->
                 val frameRate = FrameRate()
                 for (frame in frames) {
                     val body = tracker.track(frame)

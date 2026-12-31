@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -30,20 +29,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.FightVisit
 import com.dhafer.repraid.R
-import com.dhafer.repraid.RepRaidApp
+import com.dhafer.repraid.TestApp
 import com.dhafer.repraid.bosses.AllBosses
 import com.dhafer.repraid.bosses.ListedBoss
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.camera.CameraScreen
-import com.dhafer.repraid.camera.CameraViewModel
 import com.dhafer.repraid.camera.FakeFrontCamera
+import com.dhafer.repraid.camera.fightAgainst
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.sound.FakeGameSounds
 import com.dhafer.repraid.sound.GameSound
-import com.dhafer.repraid.sound.LocalGameSounds
 import com.dhafer.repraid.ui.theme.BossRed
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import org.junit.Assert.assertEquals
@@ -96,9 +94,7 @@ class VersusIntroTest {
     private fun setContent(fight: @Composable (FightVisit) -> Unit = fakeFight) =
         compose.activityRule.scenario.onActivity {
             it.setContent {
-                CompositionLocalProvider(LocalGameSounds provides sounds) {
-                    RepRaidTheme { RepRaidApp(bosses, fight) }
-                }
+                RepRaidTheme { TestApp(bosses, sounds, fight) }
             }
         }
 
@@ -267,13 +263,12 @@ class VersusIntroTest {
         }
         show { visit ->
             CameraScreen(
-                viewModel = viewModel { CameraViewModel(frontCamera, visit.opponent, visit.exercise) { tracker } },
+                viewModel = viewModel { fightAgainst(visit.opponent, frontCamera, visit.exercise) { tracker } },
                 hero = visit.hero,
                 onBack = visit.onBack,
                 onHome = visit.onHome,
                 isCovered = visit.isCovered,
                 onFightAgain = visit.onFightAgain,
-                effects = FakeFightEffects(),
             )
         }
         openSetUp()

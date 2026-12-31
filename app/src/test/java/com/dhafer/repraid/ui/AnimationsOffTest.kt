@@ -17,7 +17,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.dhafer.repraid.RepRaidApp
+import com.dhafer.repraid.TestApp
 import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.ui.theme.RepRaidTheme
 import org.junit.Assert.assertEquals
@@ -48,7 +48,7 @@ class AnimationsOffTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             CompositionLocalProvider(LocalEntrance provides rememberEntrance()) {
-                RepRaidTheme { RepRaidApp { Box(Modifier.fillMaxSize().background(Color.Green)) } }
+                RepRaidTheme { TestApp { Box(Modifier.fillMaxSize().background(Color.Green)) } }
             }
         }
         assertEquals("launch", 1, picturesAfter {}.size)

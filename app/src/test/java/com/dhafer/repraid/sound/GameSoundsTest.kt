@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -17,7 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.dhafer.repraid.RepRaidApp
+import com.dhafer.repraid.TestApp
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
 import com.dhafer.repraid.sound.GameSound.Back
@@ -45,16 +44,11 @@ class GameSoundsTest {
     private fun showApp(hero: Hero? = Hero.Male) {
         HeroStore(compose.activity).hero = hero
         compose.setContent {
-            CompositionLocalProvider(
-                LocalGameSounds provides sounds,
-                LocalEffectSettings provides rememberEffectSettings(),
-            ) {
-                RepRaidTheme {
-                    RepRaidApp { visit ->
-                        Column {
-                            EffectSwitches(rememberEffectSettings())
-                            Button(onClick = visit.onHome) { Text("Back home") }
-                        }
+            RepRaidTheme {
+                TestApp(sounds = sounds) { visit ->
+                    Column {
+                        EffectSwitches(LocalEffectSettings.current)
+                        Button(onClick = visit.onHome) { Text("Back home") }
                     }
                 }
             }

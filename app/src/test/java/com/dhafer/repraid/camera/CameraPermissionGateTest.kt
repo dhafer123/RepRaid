@@ -38,7 +38,7 @@ class CameraPermissionGateTest {
     private val phone = shadowOf(ApplicationProvider.getApplicationContext<Application>())
 
     private fun showGate() = compose.setContent {
-        RepRaidTheme { CameraPermissionGate { Text("The app") } }
+        RepRaidTheme { CameraPermissionGate(HeroStore(compose.activity)) { Text("The app") } }
     }
 
     @Test

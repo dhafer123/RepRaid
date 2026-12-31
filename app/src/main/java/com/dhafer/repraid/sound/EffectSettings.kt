@@ -1,22 +1,23 @@
 package com.dhafer.repraid.sound
 
 import android.content.Context
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * What the player wants to hear and feel. The sound switch is for all sounds of the app but the music, which has its own.
  * All are on until turned off, and this phone remembers it.
  */
 @Stable
-class EffectSettings(context: Context) {
+@Singleton
+class EffectSettings @Inject constructor(@ApplicationContext context: Context) {
     private val preferences = context.getSharedPreferences("sound", Context.MODE_PRIVATE)
 
     // Compose state, so the switches change right away. The setters below also save it.
@@ -52,12 +53,5 @@ class EffectSettings(context: Context) {
     }
 }
 
-/** The settings of the whole app, so a switch on one screen also changes the others. */
-val LocalEffectSettings = staticCompositionLocalOf<EffectSettings?> { null }
-
-/** The ones of the app, or new ones where there are none, as in previews. */
-@Composable
-fun rememberEffectSettings(): EffectSettings {
-    val context = LocalContext.current
-    return LocalEffectSettings.current ?: remember { EffectSettings(context) }
-}
+/** The settings of the whole app, so a switch on one screen also changes the others. [WithGameSounds] sets them. */
+val LocalEffectSettings = staticCompositionLocalOf<EffectSettings> { error("Not inside of WithGameSounds") }

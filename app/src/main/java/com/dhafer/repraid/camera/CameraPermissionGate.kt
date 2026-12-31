@@ -38,7 +38,7 @@ enum class PermissionStep {
 
 /** Shows [content] once the camera is allowed, and the permission screen until then. */
 @Composable
-fun CameraPermissionGate(content: @Composable () -> Unit) {
+fun CameraPermissionGate(heroStore: HeroStore, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     var allowed by remember { mutableStateOf(context.isCameraAllowed()) }
@@ -70,7 +70,7 @@ fun CameraPermissionGate(content: @Composable () -> Unit) {
             content()
         } else {
             // Null on the first launch. Later the camera can be taken away again, and then the player has a hero.
-            val hero = remember { HeroStore(context).hero }
+            val hero = remember { heroStore.hero }
             RepRaidTheme(hero?.colors ?: LocalHeroColors.current) {
                 CameraPermissionScreen(
                     step = step,

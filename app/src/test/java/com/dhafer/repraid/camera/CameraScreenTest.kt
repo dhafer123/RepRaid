@@ -2,6 +2,7 @@ package com.dhafer.repraid.camera
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -64,11 +65,11 @@ class CameraScreenTest {
         activity.setContent {
             RepRaidTheme {
                 CameraScreen(
-                    viewModel = viewModel { slimeFight(camera, exercise, recorder = recorder) { tracker } },
+                    viewModel = viewModel { slimeFight(camera, exercise, recorder = recorder, effects = effects) { tracker } },
                     hero = Hero.Male,
                     onBack = { wentBack = true },
                     onHome = { wentHome = true },
-                    effects = effects,
+                    settings = remember { EffectSettings(activity) },
                 )
             }
         }

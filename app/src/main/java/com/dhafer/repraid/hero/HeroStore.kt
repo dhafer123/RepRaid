@@ -2,9 +2,13 @@ package com.dhafer.repraid.hero
 
 import android.content.Context
 import androidx.core.content.edit
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /** Remembers the player's hero on this phone. */
-class HeroStore(context: Context) {
+@Singleton
+class HeroStore @Inject constructor(@ApplicationContext context: Context) {
     private val preferences = context.getSharedPreferences("hero", Context.MODE_PRIVATE)
 
     /** Null until the player has chosen. */

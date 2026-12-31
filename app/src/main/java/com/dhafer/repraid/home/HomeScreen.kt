@@ -19,12 +19,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -37,9 +39,10 @@ import com.dhafer.repraid.R
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.bosses.SnoozeSlimeOpponent
 import com.dhafer.repraid.hero.Hero
+import com.dhafer.repraid.sound.EffectSettings
+import com.dhafer.repraid.sound.LocalEffectSettings
 import com.dhafer.repraid.sound.MusicSwitch
 import com.dhafer.repraid.sound.SoundSwitch
-import com.dhafer.repraid.sound.rememberEffectSettings
 import com.dhafer.repraid.ui.Entrance
 import com.dhafer.repraid.ui.From
 import com.dhafer.repraid.ui.LocalEntrance
@@ -133,7 +136,7 @@ private fun Poster(hero: Hero, opponent: Opponent, modifier: Modifier = Modifier
                     .glideIn(entrance, From.Left)
                     .semantics { heading() },
             )
-            val settings = rememberEffectSettings()
+            val settings = LocalEffectSettings.current
             SoundSwitch(settings, Modifier.glideIn(entrance, From.Right))
             MusicSwitch(settings, Modifier.glideIn(entrance, From.Right))
         }
@@ -237,5 +240,7 @@ private fun HomeOnItsSidePreview() = PreviewHome(Hero.Male)
 
 @Composable
 private fun PreviewHome(hero: Hero) {
-    RepRaidTheme(hero.colors) { HomeScreen(hero, SnoozeSlimeOpponent, onFight = {}, onAllBosses = {}) }
+    CompositionLocalProvider(LocalEffectSettings provides EffectSettings(LocalContext.current)) {
+        RepRaidTheme(hero.colors) { HomeScreen(hero, SnoozeSlimeOpponent, onFight = {}, onAllBosses = {}) }
+    }
 }

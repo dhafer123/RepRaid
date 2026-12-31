@@ -27,12 +27,11 @@ import com.dhafer.repraid.bosses.AllBosses
 import com.dhafer.repraid.bosses.ListedBoss
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.camera.CameraScreen
-import com.dhafer.repraid.camera.CameraViewModel
 import com.dhafer.repraid.camera.FakeFrontCamera
+import com.dhafer.repraid.camera.fightAgainst
 import com.dhafer.repraid.camera.slimeFight
 import com.dhafer.repraid.fight.Boss
 import com.dhafer.repraid.fight.BossSprites
-import com.dhafer.repraid.fight.FakeFightEffects
 import com.dhafer.repraid.fight.SnoozeSlimeSprites
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
@@ -83,7 +82,7 @@ class RepRaidAppTest {
 
     private val app = @Composable {
         RepRaidTheme {
-            RepRaidApp(bosses) { visit ->
+            TestApp(bosses) { visit ->
                 cameraHero = visit.hero
                 heroColors = LocalHeroColors.current
                 val set = viewModel { FakeSet(visit.exercise) }
@@ -269,13 +268,12 @@ class RepRaidAppTest {
         val camera = FakeFrontCamera()
         val tracker = FakeBodyTracker().apply { bodyIn = { bodyWithKnees(155f, 155f) } }
         compose.setContent {
-            RepRaidApp(bosses = listOf(testBoss) + AllBosses) { visit ->
+            TestApp(bosses = listOf(testBoss) + AllBosses) { visit ->
                 CameraScreen(
-                    viewModel = viewModel { CameraViewModel(camera, visit.opponent, visit.exercise) { tracker } },
+                    viewModel = viewModel { fightAgainst(visit.opponent, camera, visit.exercise) { tracker } },
                     hero = visit.hero,
                     onBack = visit.onBack,
                     onHome = visit.onHome,
-                    effects = FakeFightEffects(),
                 )
             }
         }
@@ -339,13 +337,12 @@ class RepRaidAppTest {
     fun `the real camera screen starts the camera once, and stops it on the way back`() {
         val camera = FakeFrontCamera()
         compose.setContent {
-            RepRaidApp { visit ->
+            TestApp { visit ->
                 CameraScreen(
                     viewModel = viewModel { slimeFight(camera, visit.exercise) { FakeBodyTracker() } },
                     hero = visit.hero,
                     onBack = visit.onBack,
                     onHome = visit.onHome,
-                    effects = FakeFightEffects(),
                 )
             }
         }

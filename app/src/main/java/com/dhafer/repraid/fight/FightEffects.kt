@@ -8,15 +8,11 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalContext
 import com.dhafer.repraid.R
 import com.dhafer.repraid.sound.EffectSettings
 import com.dhafer.repraid.sound.GameAudio
-import com.dhafer.repraid.sound.gameSoundPool
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
@@ -45,17 +41,6 @@ fun PlayEffects(strike: Strike, effects: FightEffects) {
             snapshotFlow { strike.isVictory }.drop(1).filter { it }.collect { effects.victory() }
         }
     }
-}
-
-/** The real sounds and the real vibration, for as long as the screen is open. */
-@Composable
-fun rememberFightEffects(settings: EffectSettings): FightEffects {
-    val context = LocalContext.current
-    val effects = remember(settings) { PhoneFightEffects(context, settings, gameSoundPool()) }
-    DisposableEffect(effects) {
-        onDispose { effects.close() }
-    }
-    return effects
 }
 
 /**

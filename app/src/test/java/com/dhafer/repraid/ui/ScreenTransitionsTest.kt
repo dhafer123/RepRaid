@@ -34,7 +34,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.FightVisit
-import com.dhafer.repraid.RepRaidApp
+import com.dhafer.repraid.TestApp
 import com.dhafer.repraid.hero.ChooseHeroScreen
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.hero.HeroStore
@@ -67,7 +67,7 @@ class ScreenTransitionsTest {
     private val app = @Composable {
         CompositionLocalProvider(LocalEntrance provides rememberEntrance()) {
             RepRaidTheme {
-                RepRaidApp { visit ->
+                TestApp { visit ->
                     this.visit = visit
                     DisposableEffect(Unit) {
                         isCameraOn = true

@@ -13,12 +13,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dhafer.repraid.R
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -45,7 +47,8 @@ interface MusicPlayer : AutoCloseable {
 }
 
 /** Which music belongs to what is on the screen. A view model, so that turning the phone doesn't start it over. */
-class Music(val player: MusicPlayer) : ViewModel(player) { // The view model closes the player at the end.
+@HiltViewModel
+class Music @Inject constructor(val player: MusicPlayer) : ViewModel(player) { // The view model closes the player at the end.
     /** The screens set it. Null is silence. Whether it can be heard is up to [WithMusic]. */
     var track by mutableStateOf<Track?>(Track.Menu)
 }
@@ -55,10 +58,10 @@ val LocalMusic = staticCompositionLocalOf<Music?> { null }
 
 /** Plays the music of the app while it is on the screen, the switch is on, and nobody else plays music. */
 @Composable
-fun WithMusic(music: Music = phoneMusic(), content: @Composable () -> Unit) {
+fun WithMusic(music: Music = hiltViewModel(), content: @Composable () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val audioManager = LocalContext.current.getSystemService(AudioManager::class.java)
-    val settings = rememberEffectSettings()
+    val settings = LocalEffectSettings.current
     LaunchedEffect(lifecycle, music, settings) {
         // Leaving the app cancels everything in here, and coming back starts it again.
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -113,9 +116,3 @@ val MusicAudio: AudioAttributes = AudioAttributes.Builder()
     .setUsage(AudioAttributes.USAGE_GAME)
     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
     .build()
-
-@Composable
-private fun phoneMusic(): Music {
-    val appContext = LocalContext.current.applicationContext
-    return viewModel { Music(PhoneMusicPlayer { appContext.decode(it) }) }
-}

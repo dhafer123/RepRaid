@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -49,29 +50,26 @@ class MusicTest {
 
     /** With buttons instead of the camera. */
     private val app = @Composable {
-        WithSettings {
-            WithMusic(viewModel { Music(player) }) {
-                RepRaidApp { visit ->
-                    Column {
-                        EffectSwitches(rememberEffectSettings())
-                        Button(onClick = { visit.onWonChange(true) }) { Text("Win") }
-                        Button(
-                            onClick = {
-                                visit.onFightAgain()
-                                visit.onWonChange(false)
-                            },
-                        ) { Text("Fight again") }
-                        Button(onClick = visit.onHome) { Text("Back home") }
+        val context = LocalContext.current
+        RepRaidTheme {
+            WithGameSounds(remember { EffectSettings(context) }, sounds = { }) {
+                WithMusic(viewModel { Music(player) }) {
+                    RepRaidApp(remember { HeroStore(context) }) { visit ->
+                        Column {
+                            EffectSwitches(LocalEffectSettings.current)
+                            Button(onClick = { visit.onWonChange(true) }) { Text("Win") }
+                            Button(
+                                onClick = {
+                                    visit.onFightAgain()
+                                    visit.onWonChange(false)
+                                },
+                            ) { Text("Fight again") }
+                            Button(onClick = visit.onHome) { Text("Back home") }
+                        }
                     }
                 }
             }
         }
-    }
-
-    /** The same ones for the whole app, as WithGameSounds gives them to the real one. */
-    @Composable
-    private fun WithSettings(content: @Composable () -> Unit) = RepRaidTheme {
-        CompositionLocalProvider(LocalEffectSettings provides rememberEffectSettings(), content = content)
     }
 
     @Before

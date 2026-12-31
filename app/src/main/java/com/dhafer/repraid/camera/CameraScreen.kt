@@ -1,6 +1,5 @@
 package com.dhafer.repraid.camera
 
-import android.content.Context
 import androidx.camera.compose.CameraXViewfinder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -40,35 +38,28 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dhafer.repraid.BuildConfig
 import com.dhafer.repraid.R
-import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.fight.BossHealth
 import com.dhafer.repraid.fight.Combo
 import com.dhafer.repraid.fight.Fight
-import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.fight.FightPanel
 import com.dhafer.repraid.fight.FightPanelOverlap
 import com.dhafer.repraid.fight.PlayEffects
 import com.dhafer.repraid.fight.Strike
 import com.dhafer.repraid.fight.VictoryScreen
-import com.dhafer.repraid.fight.rememberFightEffects
 import com.dhafer.repraid.fight.rememberStrike
 import com.dhafer.repraid.hero.Hero
-import com.dhafer.repraid.pose.MediaPipeBodyTracker
 import com.dhafer.repraid.pose.Skeleton
 import com.dhafer.repraid.record.RecorderPanel
-import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.BodyFrame
 import com.dhafer.repraid.reps.CountdownNumber
-import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.GetReadyHeader
 import com.dhafer.repraid.reps.RepCount
 import com.dhafer.repraid.reps.SetStage
 import com.dhafer.repraid.sound.EffectSettings
 import com.dhafer.repraid.sound.EffectSwitches
-import com.dhafer.repraid.sound.rememberEffectSettings
+import com.dhafer.repraid.sound.LocalEffectSettings
 import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
 import com.dhafer.repraid.ui.SlantedButton
@@ -76,7 +67,6 @@ import com.dhafer.repraid.ui.rememberEntrance
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
-import java.io.File
 
 /**
  * The front camera, like a mirror. It fills the screen until the player is in position.
@@ -97,8 +87,7 @@ fun CameraScreen(
     onFightAgain: () -> Unit = viewModel::startNewFight,
     /** The boss is beaten, or a new fight begins. */
     onWonChange: (Boolean) -> Unit = {},
-    settings: EffectSettings = rememberEffectSettings(),
-    effects: FightEffects = rememberFightEffects(settings),
+    settings: EffectSettings = LocalEffectSettings.current,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
@@ -107,7 +96,7 @@ fun CameraScreen(
     val fight by viewModel.fight.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
     val strike = rememberStrike(fight)
-    PlayEffects(strike, effects)
+    PlayEffects(strike, viewModel.effects)
     var panelHeight by remember { mutableStateOf(0.dp) }
 
     // Before the camera, so that not even the first picture counts too early.
@@ -344,24 +333,6 @@ private fun TrackingLabel(tracking: Tracking, modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp, vertical = 6.dp),
     )
 }
-
-/** Builds the view model with the real camera and pose model. Tests pass their own. */
-@Composable
-fun cameraViewModel(opponent: Opponent, exercise: Exercise): CameraViewModel {
-    val appContext = LocalContext.current.applicationContext
-    return viewModel {
-        CameraViewModel(
-            frontCamera = CameraXFrontCamera(appContext),
-            opponent = opponent,
-            exercise = exercise,
-            // Only in debug builds. Players are promised that nothing is saved.
-            recorder = if (BuildConfig.DEBUG) WorkoutRecorder(workoutFolder(appContext)) else null,
-        ) { MediaPipeBodyTracker(appContext) }
-    }
-}
-
-/** Android copies an app's files to the user's Google account, except the ones in this folder. */
-private fun workoutFolder(context: Context) = File(context.noBackupFilesDir, "workouts")
 
 @Composable
 private fun CameraProblem(modifier: Modifier = Modifier) {

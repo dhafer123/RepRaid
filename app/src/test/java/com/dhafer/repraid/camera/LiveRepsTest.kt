@@ -189,12 +189,7 @@ class LiveRepsTest {
     fun `each rep hits the chosen boss, also in the next fight`() = runTest(UnconfinedTestDispatcher()) {
         tracker.bodyIn = { bodyWithKnees(kneeAngle, kneeAngle) }
         val opponent = Opponent("test", Boss(health = 20), SnoozeSlimeSprites)
-        val viewModel = CameraViewModel(
-            camera,
-            opponent,
-            Exercise.Squats,
-            UnconfinedTestDispatcher(testScheduler),
-        ) { tracker }
+        val viewModel = fightAgainst(opponent, camera, Exercise.Squats, UnconfinedTestDispatcher(testScheduler)) { tracker }
         backgroundScope.launch { viewModel.runCamera(owner) }
 
         hold(155f)

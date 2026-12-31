@@ -1,6 +1,9 @@
 package com.dhafer.repraid.camera
 
+import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.bosses.SnoozeSlimeOpponent
+import com.dhafer.repraid.fight.FakeFightEffects
+import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.Exercise
@@ -13,5 +16,17 @@ fun slimeFight(
     exercise: Exercise,
     trackingDispatcher: CoroutineDispatcher = Dispatchers.Default,
     recorder: WorkoutRecorder? = null,
+    effects: FightEffects = FakeFightEffects(),
     createTracker: () -> BodyTracker,
-) = CameraViewModel(camera, SnoozeSlimeOpponent, exercise, trackingDispatcher, recorder, createTracker)
+) = fightAgainst(SnoozeSlimeOpponent, camera, exercise, trackingDispatcher, recorder, effects, createTracker)
+
+/** The camera's view model, made by hand instead of by Hilt. */
+fun fightAgainst(
+    opponent: Opponent,
+    camera: FrontCamera,
+    exercise: Exercise,
+    trackingDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    recorder: WorkoutRecorder? = null,
+    effects: FightEffects = FakeFightEffects(),
+    createTracker: () -> BodyTracker,
+) = CameraViewModel(camera, opponent, exercise, trackingDispatcher, recorder, effects, createTracker)
