@@ -73,7 +73,10 @@ class SpriteFeetTest {
                 listOf(sprites.hit, sprites.criticalHit),
                 listOf(sprites.defeated),
                 sprites.defeat?.animation?.frames,
-            ) + sprites.moves.values.map { listOf(it.windUp, it.blow) }
+            ) + sprites.moves.values.flatMap {
+                // A boss that jumps has two different sizes.
+                if (it.windUpFeet == it.feet) listOf(listOf(it.windUp, it.blow)) else listOf(listOf(it.windUp), listOf(it.blow))
+            }
             for (group in groups) {
                 val pictures = group.map { picture(it) }
                 assertEquals(1, pictures.map { it.width to it.height }.toSet().size)

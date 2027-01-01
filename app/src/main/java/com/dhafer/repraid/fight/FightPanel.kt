@@ -42,6 +42,7 @@ import com.dhafer.repraid.ui.theme.BossRed
 import com.dhafer.repraid.ui.theme.Critical
 import com.dhafer.repraid.ui.theme.HeroColors
 import com.dhafer.repraid.ui.theme.Ink
+import com.dhafer.repraid.ui.theme.Iron
 import com.dhafer.repraid.ui.theme.LocalHeroColors
 import com.dhafer.repraid.ui.theme.Paper
 import com.dhafer.repraid.ui.theme.RepRaidTheme
@@ -73,10 +74,12 @@ fun FightPanel(
         modifier = modifier
             .fillMaxWidth()
             .drawBehind { twoCorners(heroColors) }
+            // The quake shakes the health bar and the fighters. Read only while drawing, as it changes with every frame.
+            .graphicsLayer { translationY = strike.shake.dp.toPx() }
             .statusBarsPadding()
             .padding(top = 12.dp, bottom = 40.dp),
     ) {
-        BossHealth(strike.shownFight, bossSprites, Modifier.padding(horizontal = 16.dp))
+        BossHealth(strike.shownFight, bossSprites, Modifier.padding(horizontal = 16.dp), isHard = strike.isBossHard)
         Box(Modifier.padding(top = 16.dp)) {
             FightStage(
                 strike = strike,
@@ -97,15 +100,22 @@ fun FightPanel(
                         .align(Alignment.TopEnd)
                         .offset(x = (-6).dp, y = (-24).dp),
                 )
+                BossMove.Quake -> HardSkin(
+                    strike = strike,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-6).dp, y = (-20).dp),
+                )
                 null -> {}
             }
         }
     }
 }
 
-/** The boss's name and what it has left. */
+/** The boss's name and what it has left. The bar turns into iron while the boss [isHard]. */
 @Composable
-fun BossHealth(fight: Fight, bossSprites: BossSprites, modifier: Modifier = Modifier) {
+fun BossHealth(fight: Fight, bossSprites: BossSprites, modifier: Modifier = Modifier, isHard: Boolean = false) {
+    val color = if (isHard) Iron else BossRed
     val left by animateFloatAsState(fight.bossHealth / fight.boss.health.toFloat(), label = "health")
     val slab = SlantedShape(slant = 12.dp)
     Row(
@@ -113,7 +123,7 @@ fun BossHealth(fight: Fight, bossSprites: BossSprites, modifier: Modifier = Modi
         modifier = modifier
             .fillMaxWidth()
             .background(Ink, slab)
-            .drawBehind { healthBar(left) }
+            .drawBehind { healthBar(left, color) }
             .padding(horizontal = 22.dp, vertical = 7.dp),
     ) {
         Text(
@@ -152,10 +162,11 @@ fun Damage(strike: Strike, modifier: Modifier = Modifier) {
             color = color,
             modifier = Modifier.alignByBaseline(),
         )
-        val word = when (hit.strength) {
-            HitStrength.Critical -> R.string.hit_critical
-            HitStrength.Normal -> null
-            HitStrength.Weak -> R.string.hit_weak
+        val word = when {
+            hit.isBlocked -> R.string.hit_blocked
+            hit.strength == HitStrength.Critical -> R.string.hit_critical
+            hit.strength == HitStrength.Weak -> R.string.hit_weak
+            else -> null
         }
         if (word != null) {
             OutlinedText(
@@ -205,6 +216,18 @@ private fun Snack(strike: Strike, modifier: Modifier = Modifier) {
     }
 }
 
+/** The boss landed, and now only critical hits do full damage. */
+@Composable
+private fun HardSkin(strike: Strike, modifier: Modifier = Modifier) {
+    val size = 34.dp.asTextSize()
+    OutlinedText(
+        text = stringResource(R.string.boss_hard),
+        style = MaterialTheme.typography.headlineSmall.copy(fontSize = size, lineHeight = size),
+        outlineWidth = 5.dp,
+        modifier = modifier.jumpOut(from = 1f, lengthMs = { MOVE_WORDS_END_MS - MOVE_LANDS_MS }) { strike.moveWordsMs },
+    )
+}
+
 /**
  * Jumps out, floats up and fades away within [lengthMs]. Both times are read only while drawing.
  * [from] is the place that stays where it is, from 0 on the left to 1 on the right, so nothing jumps out of the screen.
@@ -235,12 +258,12 @@ fun Combo(fight: Fight, modifier: Modifier = Modifier) {
     )
 }
 
-/** The red part of the health bar. It gets shorter from the right, and leans like the slab around it. */
-private fun DrawScope.healthBar(left: Float) {
+/** The colored part of the health bar. It gets shorter from the right, and leans like the slab around it. */
+private fun DrawScope.healthBar(left: Float, color: Color) {
     if (left <= 0f) return
     val edge = 4.dp.toPx()
     val lean = 12.dp.toPx() * (size.height - 2 * edge) / size.height
-    // The same lean, so the space around the red is even.
+    // The same lean, so the space around the color is even.
     val start = edge * 1.6f
     val length = (size.width - 2 * start - lean) * left
     val bar = Path().apply {
@@ -250,7 +273,7 @@ private fun DrawScope.healthBar(left: Float) {
         lineTo(start, size.height - edge)
         close()
     }
-    drawPath(bar, BossRed)
+    drawPath(bar, color)
 }
 
 /** The hero's corner on the left and the boss's on the right, with thick ink lines between and below them. */

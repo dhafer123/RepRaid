@@ -186,6 +186,42 @@ class FightTest {
     }
 
     @Test
+    fun `at half his health Kettle King quakes once, whatever the rep was`() {
+        for (score in listOf(clean, okay, weak)) {
+            val before = Fight(KettleKing, bossHealth = 504)
+            val after = before.hit(score)
+            assertEquals(BossMove.Quake, after.bossMove)
+            assertEquals(5, after.hardReps)
+            assertFalse(after.lastHit!!.isBlocked) // This one came before.
+            assertNull(after.hit(clean).bossMove)
+        }
+        assertNull(Fight(KettleKing, bossHealth = 530).hit(clean).bossMove)
+        assertNull(Fight(CouchGolem, bossHealth = 380).hit(clean).bossMove)
+    }
+
+    @Test
+    fun `hard skin halves everything but critical hits, for 5 reps`() {
+        val hard = Fight(KettleKing, bossHealth = 504).hit(okay) // 494 left.
+        assertEquals(Hit(5, HitStrength.Normal, isBlocked = true), hard.hit(okay).lastHit)
+        assertEquals(Hit(2, HitStrength.Weak, isBlocked = true), hard.hit(weak).lastHit)
+        assertEquals(Hit(22, HitStrength.Critical), hard.hit(clean).lastHit)
+
+        val last = hard.after(okay, okay, okay, okay)
+        assertEquals(1, last.hardReps)
+        assertEquals(5, last.hit(okay).lastHit!!.damage)
+        assertEquals(Hit(10, HitStrength.Normal), last.hit(okay).hit(okay).lastHit)
+    }
+
+    @Test
+    fun `weak reps alone beat Kettle King too`() {
+        var fight = Fight(KettleKing)
+        var reps = 0
+        while (!fight.isWon && reps < 300) fight = fight.hit(weak).also { reps++ }
+        assertTrue("${fight.bossHealth} left", fight.isWon)
+        assertEquals(203, reps) // 200, and 3 more for the hard skin.
+    }
+
+    @Test
     fun `a break gives the boss 20 health, and the combo goes on`() {
         val before = Fight(CouchGolem).after(clean, clean)
         val after = before.rest()

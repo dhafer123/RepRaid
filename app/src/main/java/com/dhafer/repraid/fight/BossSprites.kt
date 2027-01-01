@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import com.dhafer.repraid.R
 import com.dhafer.repraid.ui.SpriteAnimation
 
-/** What a boss is called and looks like. Pictures that belong together have one size, with the feet in the same place. */
+/** What a boss is called, and how it looks and sounds. Pictures that belong together have one size, with the feet in the same place. */
 class BossSprites(
     @param:StringRes val name: Int,
     val idle: SpriteAnimation,
@@ -23,20 +23,27 @@ class BossSprites(
     val defeat: DefeatSprites? = null,
 )
 
-/** The two pictures of a move. */
+/** The two pictures of a move, and its sound. */
 class MoveSprites(
     @param:DrawableRes val windUp: Int,
     @param:DrawableRes val blow: Int,
     val feet: Int,
     /** How far the boss jumps at the hero, in art pixels. */
     val lunge: Int,
+    /** Plays when the blow lands. */
+    val sound: BossSound,
+    /** How high the boss jumps before that, in art pixels. */
+    val leap: Int = 0,
+    /** Only when the first picture has another size than the second one. */
+    val windUpFeet: Int = feet,
 )
 
 /** The [animation] after the last punch. It plays once, and its last picture stays. */
 class DefeatSprites(
     val animation: SpriteAnimation,
-    /** The step at which the boss breaks, with a crash. */
+    /** The step at which the boss breaks, with its [sound]. */
     val crashStep: Int,
+    val sound: BossSound,
 ) {
     val lengthMs: Int get() = animation.order.size * animation.stepMillis
     val crashMs: Int get() = crashStep * animation.stepMillis
@@ -104,6 +111,7 @@ val CouchGolemSprites = BossSprites(
             blow = R.drawable.boss_couch_golem_slam_2,
             feet = 82,
             lunge = 34,
+            sound = BossSound.Slam,
         ),
         // The Popcorn Cannon: most of the snack ends up in the hero's face.
         BossMove.Snack to MoveSprites(
@@ -111,6 +119,7 @@ val CouchGolemSprites = BossSprites(
             blow = R.drawable.boss_couch_golem_popcorn_2,
             feet = 80,
             lunge = 14,
+            sound = BossSound.Popcorn,
         ),
     ),
     defeat = DefeatSprites(
@@ -129,6 +138,7 @@ val CouchGolemSprites = BossSprites(
             feet = 93,
         ),
         crashStep = 4,
+        sound = BossSound.ArmchairBursts,
     ),
 )
 
@@ -157,4 +167,42 @@ val KettleKingSprites = BossSprites(
     criticalHit = R.drawable.boss_kettle_king_hit_critical,
     defeated = R.drawable.boss_kettle_king_defeated,
     hitFeet = 93,
+    moves = mapOf(
+        // The Royal Swing: his chain cracks like a whip.
+        BossMove.Punish to MoveSprites(
+            windUp = R.drawable.boss_kettle_king_swing_1,
+            blow = R.drawable.boss_kettle_king_swing_2,
+            feet = 101,
+            lunge = 30,
+            sound = BossSound.ChainCracks,
+        ),
+        // The Crown Quake: he holds on to his crown and jumps.
+        BossMove.Quake to MoveSprites(
+            windUp = R.drawable.boss_kettle_king_quake_1,
+            blow = R.drawable.boss_kettle_king_quake_2,
+            windUpFeet = 77,
+            feet = 104,
+            lunge = 12,
+            sound = BossSound.Quake,
+            leap = 30,
+        ),
+    ),
+    defeat = DefeatSprites(
+        animation = SpriteAnimation(
+            frames = listOf(
+                R.drawable.boss_kettle_king_defeat_1,
+                R.drawable.boss_kettle_king_defeat_2,
+                R.drawable.boss_kettle_king_defeat_3,
+                R.drawable.boss_kettle_king_defeat_4,
+                R.drawable.boss_kettle_king_defeat_5,
+                R.drawable.boss_kettle_king_defeat_6,
+            ),
+            // He cracks and splits in two, and his crown falls down last. It lands with a ring, and sparkles.
+            order = listOf(0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 4, 4, 5, 4, 4),
+            stepMillis = 100,
+            feet = 93,
+        ),
+        crashStep = 5,
+        sound = BossSound.IronSplits,
+    ),
 )

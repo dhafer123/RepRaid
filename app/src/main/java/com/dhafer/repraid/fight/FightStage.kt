@@ -104,8 +104,9 @@ fun FightStage(
             }
             move != null && moveSprites != null -> stand(
                 picture = if (move.hasLanded) moveSprites.blow else moveSprites.windUp,
-                feet = moveSprites.feet,
+                feet = if (move.hasLanded) moveSprites.feet else moveSprites.windUpFeet,
                 x = bossX - (move.lunge * moveSprites.lunge).roundToInt(),
+                up = (move.rise * moveSprites.leap).roundToInt(),
             )
             shownFight.isBossTired -> stand(bossSprites.tired.frameAt(tiredStep), bossSprites.tired.feet, bossX)
             else -> stand(bossSprites.idle.frameAt(idleStep), bossSprites.idle.feet, bossX)

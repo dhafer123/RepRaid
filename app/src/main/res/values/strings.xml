@@ -119,6 +119,8 @@
     <string name="damage">−%1$d</string>
     <string name="hit_critical">Critical</string>
     <string name="hit_weak">Weak</string>
+    <!-- The boss has a hard skin, and it took half of the damage. -->
+    <string name="hit_blocked">Blocked</string>
     <!-- Clean reps in a row, and how much harder they hit. -->
     <string name="combo">x%1$d combo +%2$d%%</string>
     <!-- The boss punishes a weak rep, and the clean reps in a row are over. -->
@@ -126,6 +128,8 @@
     <!-- What the boss got back, because it ate something while the player was resting. -->
     <string name="boss_healed">+%1$d</string>
     <string name="boss_snack">Snack</string>
+    <!-- From now on and for a few reps, only critical hits do full damage. -->
+    <string name="boss_hard">Iron skin!</string>
     <!-- Read aloud for the two switches, together with "on" or "off". -->
     <string name="sound">Sound</string>
     <string name="music">Music</string>

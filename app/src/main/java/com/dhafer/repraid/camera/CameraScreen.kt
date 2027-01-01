@@ -99,7 +99,7 @@ fun CameraScreen(
     val fight by viewModel.fight.collectAsStateWithLifecycle()
     val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
     val strike = rememberStrike(fight, viewModel.opponent.sprites.defeat)
-    PlayEffects(strike, viewModel.effects)
+    PlayEffects(strike, viewModel.opponent.sprites, viewModel.effects)
     var panelHeight by remember { mutableStateOf(0.dp) }
 
     // Before the camera, so that not even the first picture counts too early.
@@ -198,6 +198,7 @@ private fun BoxScope.GetReadyLayer(
                     fight = fight,
                     bossSprites = viewModel.opponent.sprites,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                    isHard = fight.hardReps > 0,
                 )
             }
             SlantedButton(

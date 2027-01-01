@@ -13,7 +13,12 @@ enum class HitStrength(
 }
 
 /** What one rep did to the boss. */
-data class Hit(val damage: Int, val strength: HitStrength)
+data class Hit(
+    val damage: Int,
+    val strength: HitStrength,
+    /** The boss's hard skin took half of it. */
+    val isBlocked: Boolean = false,
+)
 
 /** A clean rep is a critical hit, and a weak rep is a weak one. */
 val FormScore.hitStrength: HitStrength

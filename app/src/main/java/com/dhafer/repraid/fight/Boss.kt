@@ -19,6 +19,12 @@ enum class BossMove {
 
     /** While the player rests, the boss eats and gets some health back. */
     Snack,
+
+    /**
+     * When the boss is down to half its health, it makes its skin hard. For the next reps, only critical hits do
+     * full damage.
+     */
+    Quake,
 }
 
 /** 18 clean reps in a row beat it, and about 24 when some of them aren't clean. */
@@ -27,5 +33,5 @@ val SnoozeSlime = Boss(health = 500)
 /** 26 clean reps in a row beat it. */
 val CouchGolem = Boss(health = 750, moves = setOf(BossMove.Punish, BossMove.Snack))
 
-/** The last boss. 34 clean reps in a row beat it. It has no moves yet, because their pictures are still to come. */
-val KettleKing = Boss(health = 1_000)
+/** The last boss. 34 clean reps in a row beat it. */
+val KettleKing = Boss(health = 1_000, moves = setOf(BossMove.Punish, BossMove.Quake))

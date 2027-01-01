@@ -18,6 +18,8 @@ data class Fight(
     val lastHit: Hit? = null,
     /** What the boss does right now: its answer to the newest rep, or to a break. Null when it does nothing. */
     val bossMove: BossMove? = null,
+    /** For so many more reps the boss has the hard skin of its [BossMove.Quake]. */
+    val hardReps: Int = 0,
     /** How much health the newest [BossMove.Snack] gave back. */
     val healed: Int = 0,
     /** What the reps since the last snack took from the boss. */
@@ -45,14 +47,23 @@ data class Fight(
         val strength = score.hitStrength
         // Counts this hit too, so the first critical already gets a bonus. Any other hit ends the combo.
         val next = copy(combo = if (strength == HitStrength.Critical) combo + 1 else 0)
-        val damage = strength.baseDamage * (100 + next.comboBonus) / 100
+        val fullDamage = strength.baseDamage * (100 + next.comboBonus) / 100
+        // Critical hits go through the hard skin, so there is always a way to win as fast as before.
+        val isBlocked = hardReps > 0 && strength != HitStrength.Critical
+        val damage = if (isBlocked) fullDamage / 2 else fullDamage
         val healthLeft = (bossHealth - damage).coerceAtLeast(0)
-        val isPunished = strength == HitStrength.Weak && healthLeft > 0 && BossMove.Punish in boss.moves
+        val move = when {
+            healthLeft == 0 -> null
+            bossHealth * 2 > boss.health && healthLeft * 2 <= boss.health && BossMove.Quake in boss.moves -> BossMove.Quake
+            strength == HitStrength.Weak && BossMove.Punish in boss.moves -> BossMove.Punish
+            else -> null
+        }
         return next.copy(
             bossHealth = healthLeft,
             bestCombo = maxOf(bestCombo, next.combo),
-            lastHit = Hit(damage, strength),
-            bossMove = if (isPunished) BossMove.Punish else null,
+            lastHit = Hit(damage, strength, isBlocked),
+            bossMove = move,
+            hardReps = if (move == BossMove.Quake) HARD_REPS else (hardReps - 1).coerceAtLeast(0),
             damageSinceSnack = damageSinceSnack + damage,
             hits = hits + 1,
             points = points + score.points,
@@ -75,5 +86,7 @@ data class Fight(
         const val HIGHEST_BONUS = 50
 
         const val BIGGEST_SNACK = 20
+
+        const val HARD_REPS = 5
     }
 }

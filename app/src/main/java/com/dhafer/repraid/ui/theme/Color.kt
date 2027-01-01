@@ -13,6 +13,9 @@ val Muted = Color(0xFFC9D3EA)
 /** Behind what the player can't have yet, or didn't choose. */
 val Slate = Color(0xFF30354F)
 
+/** The health bar of a boss with a hard skin. White text has to stay readable on it. */
+val Iron = Color(0xFF6B7288)
+
 /** The three shades that change with the chosen hero. */
 @Immutable
 data class HeroColors(val base: Color, val light: Color, val dark: Color)

@@ -64,6 +64,14 @@ class Strike(fight: Fight, private val defeat: DefeatSprites? = null) {
         if (moveWordsMs in 0 until MOVE_WORDS_END_MS - MOVE_LANDS_MS) after.bossMove else null
     }
 
+    /** The boss's skin is hard. It gets hard when the quake lands, not already with the punch before that. */
+    val isBossHard: Boolean by derivedStateOf {
+        if (after.bossMove == BossMove.Quake) moveWordsMs >= 0 else shownFight.hardReps > 0
+    }
+
+    /** How far the quake shakes everything, in dp. */
+    val shake: Int get() = if (move == BossMove.Quake) moveMoment?.shake ?: 0 else 0
+
     /** How long ago the move landed. Negative before that. */
     val moveWordsMs: Int get() = ms - moveStartMs - MOVE_LANDS_MS
 
@@ -83,7 +91,7 @@ class Strike(fight: Fight, private val defeat: DefeatSprites? = null) {
     private val Fight.endMs: Int
         get() = when {
             isWon && defeat != null -> maxOf(DAMAGE_END_MS, HIT_END_MS + defeat.lengthMs)
-            bossMove == BossMove.Punish -> HIT_END_MS + MOVE_WORDS_END_MS
+            bossMove == BossMove.Punish || bossMove == BossMove.Quake -> HIT_END_MS + MOVE_WORDS_END_MS
             else -> DAMAGE_END_MS // Also long enough for a snack.
         }
 

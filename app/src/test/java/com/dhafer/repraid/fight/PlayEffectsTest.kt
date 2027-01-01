@@ -28,9 +28,9 @@ class PlayEffectsTest {
     private var fight by mutableStateOf(Fight(Boss(health = 40)))
     private val effects = FakeFightEffects()
 
-    private var defeat: DefeatSprites? = null
+    private var sprites = SnoozeSlimeSprites
 
-    private val content = @Composable { PlayEffects(rememberStrike(fight, defeat), effects) }
+    private val content = @Composable { PlayEffects(rememberStrike(fight, sprites.defeat), sprites, effects) }
 
     private fun show() {
         compose.mainClock.autoAdvance = false
@@ -89,40 +89,58 @@ class PlayEffectsTest {
 
     @Test
     fun `the slam is heard after the weak hit, and the snack without one`() {
+        sprites = CouchGolemSprites
         fight = Fight(CouchGolem)
         show()
         hit(weak, thenPlayMs = HIT_END_MS + MOVE_LANDS_MS - 50L)
         assertEquals(listOf(HitStrength.Weak), effects.hits)
-        assertEquals(emptyList<BossMove>(), effects.moves)
+        assertEquals(emptyList<BossSound>(), effects.bossSounds)
         play(120)
-        assertEquals(listOf(BossMove.Punish), effects.moves)
+        assertEquals(listOf(BossSound.Slam), effects.bossSounds)
         play(5_000)
 
         hit(clean, thenPlayMs = 5_000)
         compose.runOnUiThread { fight = fight.rest() }
         play(5_000)
-        assertEquals(listOf(BossMove.Punish, BossMove.Snack), effects.moves)
+        assertEquals(listOf(BossSound.Slam, BossSound.Popcorn), effects.bossSounds)
         assertEquals(listOf(HitStrength.Weak, HitStrength.Critical), effects.hits)
     }
 
     @Test
     fun `a boss that falls apart crashes once, and the victory waits for the end`() {
-        defeat = CouchGolemSprites.defeat
+        sprites = CouchGolemSprites
+        val defeat = CouchGolemSprites.defeat!!
         fight = Fight(CouchGolem, bossHealth = 10)
         show()
-        hit(clean, thenPlayMs = HIT_END_MS + defeat!!.crashMs - 50L)
-        assertEquals(0, effects.crashes)
+        hit(clean, thenPlayMs = HIT_END_MS + defeat.crashMs - 50L)
+        assertEquals(emptyList<BossSound>(), effects.bossSounds)
         play(120)
-        assertEquals(1, effects.crashes)
+        assertEquals(listOf(BossSound.ArmchairBursts), effects.bossSounds)
         assertEquals(0, effects.victories)
-        play(defeat!!.lengthMs.toLong())
-        assertEquals(1, effects.crashes)
+        play(defeat.lengthMs.toLong())
+        assertEquals(listOf(BossSound.ArmchairBursts), effects.bossSounds)
         assertEquals(1, effects.victories)
 
         compose.activityRule.scenario.recreate() // Turning the phone.
         show()
         play(3_000)
-        assertEquals(1, effects.crashes)
+        assertEquals(listOf(BossSound.ArmchairBursts), effects.bossSounds)
+        assertEquals(1, effects.victories)
+    }
+
+    @Test
+    fun `Kettle King has his own sounds`() {
+        sprites = KettleKingSprites
+        fight = Fight(KettleKing)
+        show()
+        hit(weak, thenPlayMs = 5_000)
+        compose.runOnUiThread { fight = Fight(KettleKing, bossHealth = 510) }
+        play(5_000)
+        hit(clean, thenPlayMs = 5_000)
+        compose.runOnUiThread { fight = Fight(KettleKing, bossHealth = 10) }
+        play(5_000)
+        hit(clean, thenPlayMs = 5_000)
+        assertEquals(listOf(BossSound.ChainCracks, BossSound.Quake, BossSound.IronSplits), effects.bossSounds)
         assertEquals(1, effects.victories)
     }
 

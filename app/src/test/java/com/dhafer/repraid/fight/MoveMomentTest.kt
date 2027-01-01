@@ -27,6 +27,17 @@ class MoveMomentTest {
     }
 
     @Test
+    fun `a boss that jumps is back on the floor when the blow lands, and only then everything shakes`() {
+        assertEquals(0f, moments.first().rise, 0.01f)
+        assertTrue(moments.maxOf { it.rise } > 0.99f)
+        assertEquals(0f, moments[MOVE_LANDS_MS - 1].rise, 0.01f)
+        for (moment in moments.drop(MOVE_LANDS_MS)) assertEquals(0f, moment.rise)
+        for (moment in moments.take(MOVE_LANDS_MS)) assertEquals(0, moment.shake)
+        assertTrue(moments[MOVE_LANDS_MS].shake != 0)
+        assertEquals(0, moments.last().shake)
+    }
+
+    @Test
     fun `before and after a move there is nothing`() {
         assertNull(moveMoment(-1))
         assertNull(moveMoment(MOVE_END_MS))

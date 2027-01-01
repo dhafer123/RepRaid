@@ -23,30 +23,34 @@ interface FightEffects {
     /** The punch arrives. */
     fun hit(strength: HitStrength)
 
-    /** The boss does something, and it arrives. */
-    fun move(move: BossMove)
-
-    /** A beaten boss breaks into pieces. */
-    fun crash()
+    /** The boss's move arrives, or a beaten boss breaks into pieces. */
+    fun boss(sound: BossSound)
 
     /** The boss is beaten. */
     fun victory()
 }
 
-/** Plays the [effects] together with what [strike] shows. */
+/** What the bosses sound and feel like. */
+enum class BossSound { Slam, Popcorn, ArmchairBursts, ChainCracks, Quake, IronSplits }
+
+/** Plays the [effects] together with what [strike] shows, for the boss with these [bossSprites]. */
 @Composable
-fun PlayEffects(strike: Strike, effects: FightEffects) {
+fun PlayEffects(strike: Strike, bossSprites: BossSprites, effects: FightEffects) {
     // A snapshotFlow turns Compose state into a flow, which sends a value each time the state changes.
-    LaunchedEffect(strike, effects) {
+    LaunchedEffect(strike, bossSprites, effects) {
         launch {
             // Between two hits there is always a moment without one, so two equal hits are both sent.
             snapshotFlow { strike.shownHit }.filterNotNull().collect { effects.hit(it.strength) }
         }
         launch {
-            snapshotFlow { strike.shownMove }.filterNotNull().collect { effects.move(it) }
+            snapshotFlow { strike.shownMove }.filterNotNull().collect { move ->
+                bossSprites.moves[move]?.let { effects.boss(it.sound) }
+            }
         }
         launch {
-            snapshotFlow { strike.isCrashing }.filter { it }.collect { effects.crash() }
+            snapshotFlow { strike.isCrashing }.filter { it }.collect {
+                bossSprites.defeat?.let { effects.boss(it.sound) }
+            }
         }
         launch {
             // The first value is how it already was. Turning the phone after winning doesn't celebrate again.
@@ -74,8 +78,7 @@ class PhoneFightEffects(
 
     // Loads in the background. That is long done after the countdown.
     private val hitSounds = HitStrength.entries.associateWith { soundPool.load(context, it.sound, 1) }
-    private val moveSounds = BossMove.entries.associateWith { soundPool.load(context, it.sound, 1) }
-    private val crashSound = soundPool.load(context, R.raw.sound_boss_crash, 1)
+    private val bossSounds = BossSound.entries.associateWith { soundPool.load(context, it.file, 1) }
     private val victorySound = soundPool.load(context, R.raw.sound_victory, 1)
 
     override fun hit(strength: HitStrength) {
@@ -83,14 +86,9 @@ class PhoneFightEffects(
         vibrate(strength.vibration)
     }
 
-    override fun move(move: BossMove) {
-        play(moveSounds.getValue(move))
-        vibrate(move.vibration)
-    }
-
-    override fun crash() {
-        play(crashSound)
-        vibrate(vibration(60 to 255, 40 to 0, 60 to 220, 40 to 0, 120 to 180))
+    override fun boss(sound: BossSound) {
+        play(bossSounds.getValue(sound))
+        vibrate(sound.vibration)
     }
 
     override fun victory() {
@@ -136,17 +134,25 @@ private val HitStrength.vibration: VibrationEffect
         HitStrength.Critical -> vibration(70 to 255, 50 to 0, 180 to 255)
     }
 
-private val BossMove.sound: Int
+private val BossSound.file: Int
     get() = when (this) {
-        BossMove.Punish -> R.raw.sound_boss_punish
-        BossMove.Snack -> R.raw.sound_boss_snack
+        BossSound.Slam -> R.raw.sound_boss_punish
+        BossSound.Popcorn -> R.raw.sound_boss_snack
+        BossSound.ArmchairBursts -> R.raw.sound_boss_crash
+        BossSound.ChainCracks -> R.raw.sound_boss_swing
+        BossSound.Quake -> R.raw.sound_boss_quake
+        BossSound.IronSplits -> R.raw.sound_boss_split
     }
 
-/** One long rumble for the ground, and a quick rattle for the popcorn. */
-private val BossMove.vibration: VibrationEffect
+/** One long rumble for the ground, a quick rattle for the popcorn, and a short one for the chain. */
+private val BossSound.vibration: VibrationEffect
     get() = when (this) {
-        BossMove.Punish -> VibrationEffect.createOneShot(240, 255)
-        BossMove.Snack -> vibration(30 to 160, 40 to 0, 30 to 160, 40 to 0, 30 to 160)
+        BossSound.Slam -> VibrationEffect.createOneShot(240, 255)
+        BossSound.Popcorn -> vibration(30 to 160, 40 to 0, 30 to 160, 40 to 0, 30 to 160)
+        BossSound.ArmchairBursts -> vibration(60 to 255, 40 to 0, 60 to 220, 40 to 0, 120 to 180)
+        BossSound.ChainCracks -> vibration(90 to 255, 30 to 0, 30 to 160, 30 to 0, 30 to 160)
+        BossSound.Quake -> vibration(300 to 255, 40 to 0, 120 to 200, 40 to 0, 120 to 140)
+        BossSound.IronSplits -> vibration(200 to 255, 700 to 0, 60 to 200) // The last one is the crown.
     }
 
 /** In time with the three short notes and the long one. */

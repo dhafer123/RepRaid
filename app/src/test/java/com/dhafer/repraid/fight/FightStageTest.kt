@@ -216,25 +216,50 @@ class FightStageTest {
         assertTrue(isGolem(R.drawable.boss_couch_golem_defeat_4, defeatFeet))
     }
 
-    @Test
-    fun `Kettle King takes a hit, gets tired and falls`() {
-        val sprites = KettleKingSprites
-        this.sprites = sprites
-        fight = Fight(KettleKing, bossHealth = 280)
+    private fun showKing(health: Int) {
+        sprites = KettleKingSprites
+        fight = Fight(KettleKing, bossHealth = health)
         show()
-        fun isKing(picture: Int, feet: Int) = draw().shows(picture, left = 268 - 70 - feet)
+    }
 
-        assertTrue(isKing(R.drawable.boss_kettle_king_idle_1, sprites.idle.feet))
+    /** Whether the king shows this picture, with its [feet] so far from home. */
+    private fun isKing(picture: Int, feet: Int, closer: Int = 0) = draw().shows(picture, left = 268 - 70 - closer - feet)
+
+    @Test
+    fun `Kettle King takes a hit, and swings his chain after a weak one`() {
+        showKing(health = 1_000)
+        assertTrue(isKing(R.drawable.boss_kettle_king_idle_1, KettleKingSprites.idle.feet))
         hit(weak, thenPlayMs = 900)
-        assertTrue(isKing(sprites.hit, sprites.hitFeet))
-        hit(clean, thenPlayMs = 2_000) // 253 left.
-        hit(clean, thenPlayMs = 2_000) // 229 left, under a quarter.
-        assertTrue(sprites.tired.frames.any { isKing(it, sprites.tired.feet) })
+        assertTrue(isKing(R.drawable.boss_kettle_king_hit_light, KettleKingSprites.hitFeet))
+        val swing = KettleKingSprites.moves.getValue(BossMove.Punish)
+        play(HIT_END_MS + MOVE_LANDS_MS + 200L - 900)
+        assertTrue(isKing(R.drawable.boss_kettle_king_swing_2, swing.feet, closer = swing.lunge))
+    }
 
-        compose.runOnUiThread { fight = Fight(KettleKing, bossHealth = 10) }
+    @Test
+    fun `Kettle King quakes at half his health, and cracks at a quarter`() {
+        showKing(health = 510)
+        val quake = KettleKingSprites.moves.getValue(BossMove.Quake)
+        hit(clean, thenPlayMs = HIT_END_MS + MOVE_LANDS_MS + 200L)
+        assertTrue(isKing(R.drawable.boss_kettle_king_quake_2, quake.feet, closer = quake.lunge))
+        play(2_000)
+        assertTrue(KettleKingSprites.idle.frames.any { isKing(it, KettleKingSprites.idle.feet) })
+
+        compose.runOnUiThread { fight = Fight(KettleKing, bossHealth = 250) }
         play(50)
-        hit(clean, thenPlayMs = 2_000)
-        assertTrue(isKing(sprites.defeated, sprites.hitFeet))
+        assertTrue(KettleKingSprites.tired.frames.any { isKing(it, KettleKingSprites.tired.feet) })
+    }
+
+    @Test
+    fun `Kettle King splits in two, and his crown falls on top`() {
+        showKing(health = 10)
+        val feet = KettleKingSprites.defeat!!.animation.feet
+        hit(clean, thenPlayMs = HIT_END_MS + 100L)
+        assertTrue(isKing(R.drawable.boss_kettle_king_defeat_1, feet))
+        play(600)
+        assertTrue(isKing(R.drawable.boss_kettle_king_defeat_2, feet))
+        play(5_000)
+        assertTrue(isKing(R.drawable.boss_kettle_king_defeat_5, feet))
     }
 
     /** The boss pictures that are on the stage, in the boss's place. */
