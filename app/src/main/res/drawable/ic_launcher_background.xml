@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The poster: the hero's blue against the boss's red. Phones show only the middle 72 of the 108. -->
+<!-- The poster's stripes in royal purple and gold, for Kettle King. Phones show only the middle 72 of the 108. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="@color/hero_blue"
+        android:fillColor="#FF5B2A9D"
         android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
     <path
-        android:fillColor="#FF35B8FF"
+        android:fillColor="#FF7A42C8"
         android:pathData="M0,34 L108,-6 L108,14 L0,54 Z" />
     <path
-        android:fillColor="#FFFFFFFF"
+        android:fillColor="#FFFFD34D"
         android:pathData="M0,70 L108,30 L108,42 L0,82 Z" />
     <path
-        android:fillColor="@color/ink"
+        android:fillColor="#FF1B0B33"
         android:pathData="M0,82 L108,42 L108,47 L0,87 Z" />
     <path
-        android:fillColor="#FFFF3B4E"
+        android:fillColor="#FF3B1670"
         android:pathData="M0,87 L108,47 L108,108 L0,108 Z" />
 </vector>
