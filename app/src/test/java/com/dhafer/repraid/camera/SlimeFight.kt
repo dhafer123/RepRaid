@@ -7,7 +7,6 @@ import com.dhafer.repraid.fight.FightEffects
 import com.dhafer.repraid.history.FakeFinishedFightDao
 import com.dhafer.repraid.history.FightHistory
 import com.dhafer.repraid.pose.BodyTracker
-import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.Exercise
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -18,11 +17,10 @@ fun slimeFight(
     camera: FrontCamera,
     exercise: Exercise,
     trackingDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    recorder: WorkoutRecorder? = null,
     effects: FightEffects = FakeFightEffects(),
     history: FightHistory = FightHistory(FakeFinishedFightDao(), CoroutineScope(Dispatchers.Unconfined)),
     createTracker: () -> BodyTracker,
-) = fightAgainst(SnoozeSlimeOpponent, camera, exercise, trackingDispatcher, recorder, effects, history, createTracker)
+) = fightAgainst(SnoozeSlimeOpponent, camera, exercise, trackingDispatcher, effects, history, createTracker)
 
 /** The camera's view model, made by hand instead of by Hilt. */
 fun fightAgainst(
@@ -30,8 +28,7 @@ fun fightAgainst(
     camera: FrontCamera,
     exercise: Exercise,
     trackingDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    recorder: WorkoutRecorder? = null,
     effects: FightEffects = FakeFightEffects(),
     history: FightHistory = FightHistory(FakeFinishedFightDao(), CoroutineScope(Dispatchers.Unconfined)),
     createTracker: () -> BodyTracker,
-) = CameraViewModel(camera, opponent, exercise, trackingDispatcher, recorder, effects, history, createTracker)
+) = CameraViewModel(camera, opponent, exercise, trackingDispatcher, effects, history, createTracker)

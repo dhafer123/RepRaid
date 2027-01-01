@@ -5,7 +5,6 @@ import androidx.camera.core.InitializationException
 import androidx.camera.core.SurfaceRequest
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.dhafer.repraid.bosses.Opponent
 import com.dhafer.repraid.di.TrackingDispatcher
 import com.dhafer.repraid.fight.Fight
@@ -17,8 +16,6 @@ import com.dhafer.repraid.levels.Levels
 import com.dhafer.repraid.levels.gainFrom
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyTracker
-import com.dhafer.repraid.pose.FrameRate
-import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.Depth
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.reps.FormScore
@@ -49,7 +46,7 @@ sealed interface Tracking {
     data object Starting : Tracking
 
     /** Pictures are coming in. [body] is null while nobody is in view. */
-    data class Running(val body: Body?, val framesPerSecond: Int) : Tracking
+    data class Running(val body: Body?) : Tracking
 
     /** The pose model stopped working. */
     data object Failed : Tracking
@@ -58,7 +55,7 @@ sealed interface Tracking {
 /**
  * Runs the front camera, hands its picture to the screen and finds the player's body in it.
  * Once the player is in position it counts down, and then each rep is counted, scored and hits the boss.
- * A won fight goes into the [history]. [recorder] saves what was found. Without one, nothing can be recorded.
+ * A won fight goes into the [history].
  *
  * Hilt makes it, with everything from the `di` package. Only the two [Assisted] ones come from the screen.
  */
@@ -70,7 +67,6 @@ class CameraViewModel @AssistedInject constructor(
     /** What the player does in this set. */
     @Assisted val exercise: Exercise,
     @param:TrackingDispatcher private val trackingDispatcher: CoroutineDispatcher,
-    val recorder: WorkoutRecorder?,
     /** The sounds and the vibration of this fight. */
     val effects: FightEffects,
     private val history: FightHistory,
@@ -154,11 +150,6 @@ class CameraViewModel @AssistedInject constructor(
         newFightAsked.set(true)
     }
 
-    /** The recording goes on when the screen is turned, and ends together with this view model. */
-    fun startRecording() {
-        recorder?.start(viewModelScope, exercise)
-    }
-
     /** Keeps the camera and the body tracking running until this coroutine is cancelled. */
     suspend fun runCamera(owner: LifecycleOwner) {
         try {
@@ -187,12 +178,10 @@ class CameraViewModel @AssistedInject constructor(
         _tracking.value = Tracking.Starting
         try {
             newTracker.get().use { tracker ->
-                val frameRate = FrameRate()
                 for (frame in frames) {
                     val body = tracker.track(frame)
-                    recorder?.add(frame.timeMs, body)
                     countReps(frame.timeMs, body)
-                    _tracking.value = Tracking.Running(body, frameRate.add(frame.timeMs))
+                    _tracking.value = Tracking.Running(body)
                 }
             }
         } catch (e: MediaPipeException) {

@@ -5,36 +5,25 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyAt
-import com.dhafer.repraid.record.WorkoutPicture
-import com.dhafer.repraid.record.WorkoutRecorder
-import com.dhafer.repraid.record.readWorkout
 import com.dhafer.repraid.reps.Exercise
 import com.google.mediapipe.framework.MediaPipeException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
 /** The path from a camera picture to body points. Uses Robolectric because pictures are Bitmaps. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class BodyTrackingTest {
-
-    @get:Rule
-    val folder = TemporaryFolder()
 
     private val owner = object : LifecycleOwner {
         override val lifecycle: Lifecycle get() = error("The fake camera doesn't need it")
@@ -49,14 +38,11 @@ class BodyTrackingTest {
         assertEquals(Tracking.Starting, viewModel.tracking.value)
 
         camera.takePicture(timeMs = 0)
-        assertEquals(Tracking.Running(body = null, framesPerSecond = 0), viewModel.tracking.value)
+        assertEquals(Tracking.Running(body = null), viewModel.tracking.value)
 
         tracker.somebodyInView = true
         camera.takePicture(timeMs = 50)
-        assertEquals(
-            Tracking.Running(bodyAt(timeMs = 50), framesPerSecond = 20),
-            viewModel.tracking.value,
-        )
+        assertEquals(Tracking.Running(bodyAt(timeMs = 50)), viewModel.tracking.value)
     }
 
     @Test
@@ -108,29 +94,5 @@ class BodyTrackingTest {
 
         screen.cancelAndJoin()
         assertTrue(tracker.isClosed)
-    }
-
-    @Test
-    fun `a recording gets every body, and the pictures with nobody`() = runTest(UnconfinedTestDispatcher()) {
-        val dispatcher = UnconfinedTestDispatcher(testScheduler)
-        Dispatchers.setMain(dispatcher) // The recording runs in viewModelScope.
-        try {
-            val recorder = WorkoutRecorder(folder.root, dispatcher)
-            val viewModel = slimeFight(camera, Exercise.Squats, dispatcher, recorder) { tracker }
-            backgroundScope.launch { viewModel.runCamera(owner) }
-
-            viewModel.startRecording()
-            camera.takePicture(timeMs = 100)
-            tracker.somebodyInView = true
-            camera.takePicture(timeMs = 150)
-            recorder.stop()
-
-            assertEquals(
-                listOf(WorkoutPicture(0, body = null), WorkoutPicture(50, bodyAt(timeMs = 50))),
-                readWorkout(folder.root.listFiles()!!.single().readText()),
-            )
-        } finally {
-            Dispatchers.resetMain()
-        }
     }
 }

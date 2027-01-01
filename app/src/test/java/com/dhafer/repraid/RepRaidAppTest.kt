@@ -100,7 +100,6 @@ class RepRaidAppTest {
                 Column {
                     Text("Camera for ${set.exercise}")
                     Text("Boss with ${visit.opponent.boss.health} health")
-                    Button(onClick = visit.onBack) { Text("Back to set up") }
                     Button(onClick = visit.onHome) { Text("Back home") }
                 }
             }
@@ -305,7 +304,6 @@ class RepRaidAppTest {
                 CameraScreen(
                     viewModel = viewModel { fightAgainst(visit.opponent, camera, visit.exercise) { tracker } },
                     hero = visit.hero,
-                    onBack = visit.onBack,
                     onHome = visit.onHome,
                     onMakeCard = visit.onMakeCard,
                 )
@@ -336,7 +334,6 @@ class RepRaidAppTest {
                 CameraScreen(
                     viewModel = viewModel { fightAgainst(visit.opponent, camera, visit.exercise, effects = effects) { tracker } },
                     hero = visit.hero,
-                    onBack = visit.onBack,
                     onHome = visit.onHome,
                     onMakeCard = visit.onMakeCard,
                 )
@@ -375,11 +372,11 @@ class RepRaidAppTest {
     }
 
     @Test
-    fun `the button in the camera leads back to the set up`() {
+    fun `back leads from the fight to the set up, and from there home`() {
         compose.setContent(app)
         openSetUp()
         compose.onNodeWithText("Let's go!").performClick()
-        compose.onNodeWithText("Back to set up").performClick()
+        goBack()
         compose.onNodeWithText("Pick your attack").assertIsDisplayed()
         goBack()
         assertHome()
@@ -426,7 +423,6 @@ class RepRaidAppTest {
                 CameraScreen(
                     viewModel = viewModel { slimeFight(camera, visit.exercise) { FakeBodyTracker() } },
                     hero = visit.hero,
-                    onBack = visit.onBack,
                     onHome = visit.onHome,
                     onMakeCard = visit.onMakeCard,
                 )

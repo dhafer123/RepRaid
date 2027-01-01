@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -26,17 +27,14 @@ import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyAt
 import com.dhafer.repraid.pose.bodyWithKnees
 import com.dhafer.repraid.pose.pushUpBody
-import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.sound.EffectSettings
 import com.dhafer.repraid.ui.theme.RepRaidTheme
-import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
 /** Runs the real screen on the computer, in Robolectric's simulated Android. */
@@ -47,29 +45,21 @@ class CameraScreenTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule
-    val folder = TemporaryFolder()
-
     private val camera = FakeFrontCamera()
     private val tracker = FakeBodyTracker()
     private val problemText by lazy { compose.activity.getString(R.string.camera_problem_body) }
 
-    private var wentBack = false
     private var wentHome = false
     private var cardFight: FinishedFight? = null
     private val effects = FakeFightEffects()
 
     /** Sets the content like the real activity, which does it again after the phone is turned. */
-    private fun showScreen(
-        exercise: Exercise = Exercise.Squats,
-        recorder: WorkoutRecorder? = null,
-    ) = compose.activityRule.scenario.onActivity { activity ->
+    private fun showScreen(exercise: Exercise = Exercise.Squats) = compose.activityRule.scenario.onActivity { activity ->
         activity.setContent {
             RepRaidTheme {
                 CameraScreen(
-                    viewModel = viewModel { slimeFight(camera, exercise, recorder = recorder, effects = effects) { tracker } },
+                    viewModel = viewModel { slimeFight(camera, exercise, effects = effects) { tracker } },
                     hero = Hero.Male,
-                    onBack = { wentBack = true },
                     onHome = { wentHome = true },
                     onMakeCard = { cardFight = it },
                     settings = remember { EffectSettings(activity) },
@@ -105,16 +95,17 @@ class CameraScreenTest {
     }
 
     @Test
-    fun `the label says whether the body is found`() {
+    fun `the label shows only while the body tracking doesn't run`() {
         showScreen()
-        compose.waitForIdle()
+        compose.onNodeWithText("Loading body tracking").assertIsDisplayed()
 
         camera.takePicture(timeMs = 0)
-        compose.waitUntilExactlyOneExists(hasText("Nobody in view, 0 per second"))
+        compose.waitUntilDoesNotExist(hasText("Loading body tracking"))
+        compose.onNodeWithText("Get in position").assertIsDisplayed()
 
-        tracker.somebodyInView = true
+        tracker.broken = true
         camera.takePicture(timeMs = 50)
-        compose.waitUntilExactlyOneExists(hasText("Body found, 20 per second"))
+        compose.waitUntilExactlyOneExists(hasText("Body tracking stopped working"))
     }
 
     @Test
@@ -125,30 +116,6 @@ class CameraScreenTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.DESTROYED)
 
         assertEquals(0, camera.running)
-    }
-
-    @Test
-    fun `a set can be recorded with two taps`() {
-        showScreen(recorder = WorkoutRecorder(folder.root, now = { LocalDateTime.of(2026, 12, 29, 20, 5, 3) }))
-        compose.waitForIdle()
-        compose.onNodeWithText("Record").assertDoesNotExist() // The body tracking isn't running yet.
-
-        tracker.bodyIn = { bodyAt(it, pictureY = 1.2f) } // Too close, because a countdown hides the recorder.
-        camera.takePicture(timeMs = 0)
-        compose.waitUntilExactlyOneExists(hasText("Record"))
-        compose.onNodeWithText("Record").performClick()
-        compose.waitUntilExactlyOneExists(hasText("Recording 0:00"))
-
-        camera.takePicture(timeMs = 1_000)
-        compose.waitUntilExactlyOneExists(hasText("Body found, 1 per second"))
-        camera.takePicture(timeMs = 66_000)
-        compose.waitUntilExactlyOneExists(hasText("Recording 1:05"))
-
-        compose.onNodeWithText("Stop").performClick()
-        compose.waitUntilExactlyOneExists(
-            hasText("Saved squats-2026-12-29-200503.csv\n1:05, 0 per second, legs seen in 100%"),
-        )
-        compose.onNodeWithText("Record").assertIsDisplayed()
     }
 
     @Test
@@ -226,7 +193,6 @@ class CameraScreenTest {
         compose.onNodeWithContentDescription("Sound").assertDoesNotExist()
         compose.onNodeWithText("Back home").performClick()
         assertTrue(wentHome)
-        assertFalse(wentBack)
 
         compose.onNodeWithText("Fight again").performClick()
         takeAndTrack(21_950)
@@ -295,23 +261,16 @@ class CameraScreenTest {
         compose.onNodeWithText("478 / 500").assertIsDisplayed()
         compose.onNodeWithText("1").assertIsDisplayed()
         compose.onNodeWithText("Stand about 2 meters away.").assertIsDisplayed()
-        compose.onNodeWithText("Back to set up").assertIsDisplayed()
     }
 
     @Test
-    fun `push-ups have their own words, and the way back is there until the countdown`() {
+    fun `push-ups have their own words`() {
         tracker.bodyIn = { timeMs -> if (timeMs in 5_000..5_500) pushUpBody(height = 0.4f) else pushUpBody() }
         showScreen(Exercise.PushUps)
         compose.waitForIdle()
 
-        takeAndTrack(0)
-        compose.waitUntilExactlyOneExists(hasText("Back to set up"))
-        compose.onNodeWithText("Back to set up").performClick()
-        assertTrue(wentBack)
-
-        for (timeMs in 50L..1_000L step 50) takeAndTrack(timeMs)
+        for (timeMs in 0L..1_000L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("Keep your arms straight until it starts."))
-        compose.onNodeWithText("Back to set up").assertDoesNotExist()
 
         for (timeMs in 1_050L..6_000L step 50) takeAndTrack(timeMs)
         compose.waitUntilExactlyOneExists(hasText("1"))
@@ -335,14 +294,5 @@ class CameraScreenTest {
     private fun takeAndTrack(timeMs: Long) {
         camera.takePicture(timeMs)
         compose.waitUntil { tracker.seen.lastOrNull() == timeMs }
-    }
-
-    @Test
-    fun `without a recorder there is nothing to tap`() {
-        showScreen()
-        camera.takePicture(timeMs = 0)
-        compose.waitUntilExactlyOneExists(hasText("Nobody in view, 0 per second"))
-
-        compose.onNodeWithText("Record").assertDoesNotExist()
     }
 }

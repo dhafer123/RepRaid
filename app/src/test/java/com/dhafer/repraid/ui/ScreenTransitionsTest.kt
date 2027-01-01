@@ -33,7 +33,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.dhafer.repraid.FightVisit
 import com.dhafer.repraid.TestApp
 import com.dhafer.repraid.hero.ChooseHeroScreen
 import com.dhafer.repraid.hero.Hero
@@ -62,13 +61,11 @@ class ScreenTransitionsTest {
     private val camera = Color.Green
     private var isCameraOn = false
     private var cameraLeft = 0f
-    private lateinit var visit: FightVisit
 
     private val app = @Composable {
         CompositionLocalProvider(LocalEntrance provides rememberEntrance()) {
             RepRaidTheme {
-                TestApp { visit ->
-                    this.visit = visit
+                TestApp {
                     DisposableEffect(Unit) {
                         isCameraOn = true
                         onDispose { isCameraOn = false }
@@ -178,7 +175,7 @@ class ScreenTransitionsTest {
         rest()
         assertEquals(setOf(camera.toArgb()), colors(draw()))
 
-        compose.runOnUiThread { visit.onBack() }
+        goBack()
         var wasHalfCovered = false
         var wasCoveredWithCameraOff = false
         repeat(60) {

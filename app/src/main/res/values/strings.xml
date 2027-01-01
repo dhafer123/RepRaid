@@ -78,8 +78,6 @@
     <string name="versus_skip">Skip</string>
 
     <string name="tracking_starting">Loading body tracking</string>
-    <string name="tracking_body">Body found, %1$d per second</string>
-    <string name="tracking_nobody">Nobody in view, %1$d per second</string>
     <string name="tracking_failed">Body tracking stopped working</string>
 
     <string name="position_title">Get in position</string>
@@ -94,7 +92,6 @@
     <string name="push_up_too_close">Move back until your head and hands are in view.</string>
     <string name="push_up_to_the_side">Move to the middle of the picture.</string>
     <string name="push_up_found">Keep your arms straight until it starts.</string>
-    <string name="back_to_set_up">Back to set up</string>
 
     <plurals name="squats">
         <item quantity="one">squat</item>
@@ -173,12 +170,4 @@
     <!-- Below that. The name of the album. -->
     <string name="card_place">It\'s in your gallery, in the album \"%1$s\".</string>
     <string name="card_not_saved">The image wasn\'t saved. Is your phone full?</string>
-
-    <string name="record_start">Record</string>
-    <string name="record_stop">Stop</string>
-    <string name="record_ready">Saves your body points, never video</string>
-    <string name="record_running">Recording %1$d:%2$02d</string>
-    <string name="record_saved">Saved %1$s\n%2$d:%3$02d, %4$d per second, legs seen in %5$d%%</string>
-    <string name="record_saved_push_ups">Saved %1$s\n%2$d:%3$02d, %4$d per second, arms seen in %5$d%%</string>
-    <string name="record_failed">The recording couldn\'t be saved</string>
 </resources>

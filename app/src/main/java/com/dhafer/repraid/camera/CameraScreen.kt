@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dhafer.repraid.BuildConfig
 import com.dhafer.repraid.R
 import com.dhafer.repraid.fight.BossHealth
 import com.dhafer.repraid.fight.Combo
@@ -52,7 +51,6 @@ import com.dhafer.repraid.fight.rememberStrike
 import com.dhafer.repraid.hero.Hero
 import com.dhafer.repraid.history.FinishedFight
 import com.dhafer.repraid.pose.Skeleton
-import com.dhafer.repraid.record.RecorderPanel
 import com.dhafer.repraid.reps.BodyFrame
 import com.dhafer.repraid.reps.CountdownNumber
 import com.dhafer.repraid.reps.GetReadyHeader
@@ -63,7 +61,6 @@ import com.dhafer.repraid.sound.EffectSwitches
 import com.dhafer.repraid.sound.LocalEffectSettings
 import com.dhafer.repraid.ui.LocalEntrance
 import com.dhafer.repraid.ui.OutlinedText
-import com.dhafer.repraid.ui.SlantedButton
 import com.dhafer.repraid.ui.rememberEntrance
 import com.dhafer.repraid.ui.theme.Ink
 import com.dhafer.repraid.ui.theme.Paper
@@ -77,8 +74,6 @@ import com.dhafer.repraid.ui.theme.RepRaidTheme
 fun CameraScreen(
     viewModel: CameraViewModel,
     hero: Hero,
-    /** Back to the set up. */
-    onBack: () -> Unit,
     /** After a won fight. */
     onHome: () -> Unit,
     /** After a won fight, with that fight. */
@@ -157,7 +152,7 @@ fun CameraScreen(
                     }
                 }
             }
-            else -> GetReadyLayer(viewModel, stage, strike.shownFight, tracking, onBack)
+            else -> GetReadyLayer(viewModel, stage, strike.shownFight, tracking)
         }
         // Also before the fight, because then the player is still close enough to tap.
         if (!hasProblem && !isWon) {
@@ -180,7 +175,6 @@ private fun BoxScope.GetReadyLayer(
     stage: SetStage,
     fight: Fight,
     tracking: Tracking,
-    onBack: () -> Unit,
 ) {
     val reps by viewModel.reps.collectAsStateWithLifecycle()
     val isPaused = reps > 0
@@ -192,29 +186,20 @@ private fun BoxScope.GetReadyLayer(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (getReady != null) GetReadyHeader(getReady, viewModel.exercise, isPaused = isPaused)
-        if (getReady is SetStage.GetInPosition) {
-            if (isPaused) {
-                BossHealth(
-                    fight = fight,
-                    bossSprites = viewModel.opponent.sprites,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                    isHard = fight.hardReps > 0,
-                )
-            }
-            SlantedButton(
-                text = stringResource(R.string.back_to_set_up),
-                onClick = onBack,
-                modifier = Modifier.padding(top = 12.dp),
+        if (getReady is SetStage.GetInPosition && isPaused) {
+            BossHealth(
+                fight = fight,
+                bossSprites = viewModel.opponent.sprites,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                isHard = fight.hardReps > 0,
             )
         }
-        // The test tools make room for the countdown.
-        if (getReady !is SetStage.Countdown) {
-            TestTools(
-                tracking = tracking,
-                viewModel = viewModel,
-                modifier = if (getReady == null) Modifier.safeDrawingPadding() else Modifier,
-            )
-        }
+        TrackingLabel(
+            tracking = tracking,
+            modifier = Modifier
+                .safeDrawingPadding()
+                .padding(top = 12.dp),
+        )
     }
     if (getReady is SetStage.Countdown) {
         CountdownNumber(
@@ -283,10 +268,7 @@ private fun BoxScope.FightLayer(
             maxStageHeight = windowHeight * 0.4f,
             modifier = Modifier.onSizeChanged { onPanelHeight(with(density) { it.height.toDp() }) },
         )
-        if (BuildConfig.DEBUG || tracking !is Tracking.Running) {
-            // Players only need to know when it doesn't run.
-            TrackingLabel(tracking, Modifier.align(Alignment.CenterHorizontally))
-        }
+        TrackingLabel(tracking, Modifier.align(Alignment.CenterHorizontally))
     }
     RepCount(
         exercise = viewModel.exercise,
@@ -303,35 +285,13 @@ private fun Modifier.repCountPlace(screen: BoxScope) = with(screen) {
         .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
 }
 
-/** What the body tracking does, and the workout recorder. Not for the final app. */
-@Composable
-private fun TestTools(tracking: Tracking, viewModel: CameraViewModel, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        TrackingLabel(tracking)
-        viewModel.recorder?.let { recorder ->
-            RecorderPanel(
-                recorder = recorder,
-                canStart = tracking is Tracking.Running,
-                onStart = viewModel::startRecording,
-            )
-        }
-    }
-}
-
-/** Shows whether the body is found, and how many times per second. */
+/** Says when the body tracking is still loading or has stopped. While it runs, there is nothing to say. */
 @Composable
 private fun TrackingLabel(tracking: Tracking, modifier: Modifier = Modifier) {
     val text = when (tracking) {
         Tracking.Starting -> stringResource(R.string.tracking_starting)
         Tracking.Failed -> stringResource(R.string.tracking_failed)
-        is Tracking.Running -> stringResource(
-            if (tracking.body == null) R.string.tracking_nobody else R.string.tracking_body,
-            tracking.framesPerSecond,
-        )
+        is Tracking.Running -> return
     }
     Text(
         text = text,

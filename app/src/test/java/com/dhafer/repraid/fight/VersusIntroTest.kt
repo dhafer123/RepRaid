@@ -265,7 +265,6 @@ class VersusIntroTest {
             CameraScreen(
                 viewModel = viewModel { fightAgainst(visit.opponent, frontCamera, visit.exercise) { tracker } },
                 hero = visit.hero,
-                onBack = visit.onBack,
                 onHome = visit.onHome,
                 onMakeCard = visit.onMakeCard,
                 isCovered = visit.isCovered,

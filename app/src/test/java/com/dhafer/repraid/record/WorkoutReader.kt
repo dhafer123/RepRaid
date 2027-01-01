@@ -3,7 +3,13 @@ package com.dhafer.repraid.record
 import com.dhafer.repraid.pose.Body
 import com.dhafer.repraid.pose.BodyPoint
 
-/** Reads back what [WorkoutRecorder] wrote. Only tests need it: they replay recorded sets. */
+/** What the pose model found in one picture. [body] is null when nobody was in view. */
+data class WorkoutPicture(val timeMs: Long, val body: Body?)
+
+/**
+ * Reads a recorded set from `resources/workouts`, so that tests can replay it. Each line is one picture: the time,
+ * the shape of the picture and the 33 points. The app recorded them itself while it was made, and can't anymore.
+ */
 fun readWorkout(csv: String): List<WorkoutPicture> =
     csv.lineSequence().drop(1).filter { it.isNotBlank() }.map(::readPicture).toList()
 

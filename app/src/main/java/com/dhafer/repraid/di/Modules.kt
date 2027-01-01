@@ -1,7 +1,6 @@
 package com.dhafer.repraid.di
 
 import android.content.Context
-import com.dhafer.repraid.BuildConfig
 import com.dhafer.repraid.camera.CameraXFrontCamera
 import com.dhafer.repraid.camera.FrontCamera
 import com.dhafer.repraid.fight.FightEffects
@@ -11,7 +10,6 @@ import com.dhafer.repraid.history.FinishedFightDao
 import com.dhafer.repraid.history.fightDatabase
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.MediaPipeBodyTracker
-import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.sound.EffectSettings
 import com.dhafer.repraid.sound.GameSounds
 import com.dhafer.repraid.sound.MusicPlayer
@@ -29,7 +27,6 @@ import dagger.hilt.android.components.ViewModelComponent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import dagger.hilt.components.SingletonComponent
-import java.io.File
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -80,14 +77,6 @@ object CameraModule {
     @Provides
     @TrackingDispatcher
     fun trackingDispatcher(): CoroutineDispatcher = Dispatchers.Default
-
-    /** Only in debug builds. Players are promised that only their fight results are saved. */
-    @Provides
-    fun workoutRecorder(@ApplicationContext context: Context): WorkoutRecorder? =
-        if (BuildConfig.DEBUG) WorkoutRecorder(workoutFolder(context)) else null
-
-    /** Android copies an app's files to the user's Google account, except the ones in this folder. */
-    private fun workoutFolder(context: Context) = File(context.noBackupFilesDir, "workouts")
 }
 
 /** What is heard and felt, for as long as the view model that asks for it. */

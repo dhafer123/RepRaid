@@ -24,7 +24,6 @@ import com.dhafer.repraid.history.FinishedFight
 import com.dhafer.repraid.pose.BodyTracker
 import com.dhafer.repraid.pose.FakeBodyTracker
 import com.dhafer.repraid.pose.bodyWithKnees
-import com.dhafer.repraid.record.WorkoutRecorder
 import com.dhafer.repraid.reps.Exercise
 import com.dhafer.repraid.sound.EffectSettings
 import com.dhafer.repraid.sound.GameSounds
@@ -86,10 +85,7 @@ class MainActivityTest {
     /** The rest of what [CameraModule] gives. */
     @Module
     @InstallIn(ViewModelComponent::class)
-    object NoRecorder {
-        @Provides
-        fun recorder(): WorkoutRecorder? = null
-
+    object Tracking {
         @Provides
         @TrackingDispatcher
         fun dispatcher(): CoroutineDispatcher = Dispatchers.Default

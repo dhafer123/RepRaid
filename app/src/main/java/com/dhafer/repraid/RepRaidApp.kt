@@ -88,8 +88,6 @@ class FightVisit(
     val exercise: Exercise,
     /** The versus intro is in front of the fight, and nothing of it can be seen. */
     val isCovered: Boolean,
-    /** Back to the set up. */
-    val onBack: () -> Unit,
     /** After a won fight: the intro plays again, and [isCovered] says when to start over behind it. */
     val onFightAgain: () -> Unit,
     val onHome: () -> Unit,
@@ -115,7 +113,6 @@ fun RepRaidApp(
                 factory.create(it.opponent, it.exercise)
             },
             hero = it.hero,
-            onBack = it.onBack,
             onHome = it.onHome,
             onMakeCard = it.onMakeCard,
             isCovered = it.isCovered,
@@ -217,7 +214,6 @@ private fun Screens(
                                     opponent = opponent,
                                     exercise = key.exercise,
                                     isCovered = intro.isCovering,
-                                    onBack = { backStack.remove(key) },
                                     onFightAgain = intro::playAgain,
                                     onHome = backStack::goHome,
                                     onMakeCard = { backStack.open(VictoryCardKey(it), from = key) },
