@@ -39,6 +39,7 @@ android {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            proguardFiles("keep-rules.pro")
             // The processors of real phones. Debug builds keep the emulator's too.
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
